@@ -217,7 +217,7 @@
 <div class="app" id="appRoot">
     <!-- Top Header -->
     <div class="header">
-        <div class="brand">🌍 Globotalk <span class="ver-tag">v2.0</span></div>
+        <div class="brand">🌍 Globotalk <span class="ver-tag">v2.1</span></div>
         <div class="online-badge" id="onlineCount">🟢 1 Online</div>
     </div>
 
@@ -390,14 +390,16 @@
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
 
-    // Server clock offset (eliminates phone clock skew bugs!)
+    // Server clock offset (with ready flag so phone clock skew never drops fresh invites)
     let serverOffset = 0;
+    let serverOffsetReady = false;
     db.ref('.info/serverTimeOffset').on('value', (s) => {
         serverOffset = s.val() || 0;
+        serverOffsetReady = true;
     });
     function sNow() { return Date.now() + serverOffset; }
 
-    // Unique random session ID for strict anti-symmetric tie-breaking
+    // Unique random session ID for strict single-initiator tie-breaking
     const myUid = 'u_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
 
     // Online presence
@@ -431,6 +433,7 @@
             safety: "18+ Friendly • Tap 🚩 anytime to report or block spam users.",
             searching: (m) => `Finding a global ${m.toUpperCase()} partner...`,
             searchSub: "Connecting automatically as soon as someone joins the same mode.",
+            matchFound: "Match found! Connecting...",
             cancel: "Cancel",
             subReady: "Live Translator Ready",
             subHint: "Tap 🌐 to speak & auto-translate",
@@ -460,6 +463,7 @@
             safety: "18+ फ्रेंडली • किसी भी स्पैम यूज़र को रिपोर्ट/ब्लॉक करने के लिए 🚩 दबाएं।",
             searching: (m) => `ग्लोबल ${m.toUpperCase()} पार्टनर खोज रहे हैं...`,
             searchSub: "जैसे ही कोई इसी मोड में जुड़ेगा, कॉल अपने आप कनेक्ट हो जाएगी।",
+            matchFound: "पार्टनर मिल गया! कनेक्ट हो रहा है...",
             cancel: "कैंसिल",
             subReady: "लाइव ट्रांसलेटर तैयार है",
             subHint: "बोलने और ट्रांसलेट करने के लिए 🌐 दबाएं",
@@ -489,6 +493,7 @@
             safety: "18+ • Toca 🚩 para reportar o bloquear.",
             searching: (m) => `Buscando pareja de ${m.toUpperCase()}...`,
             searchSub: "Conexión automática en cuanto alguien entre.",
+            matchFound: "¡Pareja encontrada! Conectando...",
             cancel: "Cancelar",
             subReady: "Traductor listo",
             subHint: "Toca 🌐 para hablar y traducir",
@@ -518,6 +523,7 @@
             safety: "18+ • اضغط 🚩 للإبلاغ أو الحظر.",
             searching: (m) => `جاري البحث عن شريك ${m.toUpperCase()}...`,
             searchSub: "سيتم الاتصال تلقائيًا بمجرد انضمام شخص آخر.",
+            matchFound: "تم العثور على شريك! جاري الاتصال...",
             cancel: "إلغاء",
             subReady: "المترجم جاهز",
             subHint: "اضغط 🌐 للتحدث والترجمة",
@@ -547,6 +553,7 @@
             safety: "18+ • Touchez 🚩 pour signaler ou bloquer.",
             searching: (m) => `Recherche d'un partenaire ${m.toUpperCase()}...`,
             searchSub: "Connexion automatique dès qu'une personne rejoint.",
+            matchFound: "Partenaire trouvé ! Connexion...",
             cancel: "Annuler",
             subReady: "Traducteur prêt",
             subHint: "Appuyez sur 🌐 pour parler",
@@ -576,6 +583,7 @@
             safety: "18+ • Нажмите 🚩 чтобы пожаловаться.",
             searching: (m) => `Поиск собеседника (${m.toUpperCase()})...`,
             searchSub: "Подключение произойдет автоматически.",
+            matchFound: "Собеседник найден! Подключение...",
             cancel: "Отмена",
             subReady: "Переводчик готов",
             subHint: "Нажмите 🌐 чтобы говорить",
@@ -605,6 +613,7 @@
             safety: "18+ • Toque em 🚩 para denunciar.",
             searching: (m) => `Procurando parceiro de ${m.toUpperCase()}...`,
             searchSub: "Conexão automática assim que alguém entrar.",
+            matchFound: "Parceiro encontrado! Conectando...",
             cancel: "Cancelar",
             subReady: "Tradutor pronto",
             subHint: "Toque 🌐 para falar e traduzir",
@@ -634,6 +643,7 @@
             safety: "18+ • 🚩で通報・ブロック。",
             searching: (m) => `${m.toUpperCase()}の相手を探しています...`,
             searchSub: "相手が見つかると自動で接続されます。",
+            matchFound: "相手が見つかりました！接続中...",
             cancel: "キャンセル",
             subReady: "ライブ翻訳準備完了",
             subHint: "🌐を押して話すと翻訳されます",
@@ -716,8 +726,11 @@
                 if (!q) return;
                 for (const uid in q) {
                     if (uid === myUid) continue;
-                    const ts = q[uid] && q[uid].ts;
-                    if (ts && (now - ts < 25000)) counts[mode]++;
+                    const entry = q[uid];
+                    if (!entry || entry.claimedBy) continue;
+                    if (!serverOffsetReady || (entry.ts && (now - entry.ts < 45000))) {
+                        counts[mode]++;
+                    }
                 }
             });
         }
@@ -746,7 +759,7 @@
     let currentRole = null, isPrivateRoom = false;
     let myInfo = {}, partnerInfo = {};
     let isSearching = false, isMatching = false, searchTimer = null;
-    let inviteRef = null, roomRefs = [], myPresentRef = null;
+    let inviteRef = null, myQueueRef = null, roomRefs = [], myPresentRef = null;
     let joinTimeout = null, mediaCheckTimer = null;
     let isMuted = false, isCamOff = false, speakTranslation = true, currentFacing = 'user';
     let recognition = null, isTranslating = false;
@@ -758,7 +771,6 @@
             { urls: 'stun:stun1.l.google.com:19302' },
             { urls: 'stun:stun2.l.google.com:19302' },
             { urls: 'stun:stun.cloudflare.com:3478' }
-            // Mobile 4G/symmetric NAT reliability ke liye apna free TURN server (jaise Metered.ca/Cloudflare) yahan add karein
         ]
     };
 
@@ -791,7 +803,14 @@
             const needVideo = mode === 'video';
             const hasLiveVideo = localStream.getVideoTracks().some(t => t.readyState === 'live');
             const hasLiveAudio = localStream.getAudioTracks().some(t => t.readyState === 'live');
-            if (hasLiveAudio && (!needVideo || hasLiveVideo)) return true;
+            if (hasLiveAudio && (!needVideo || hasLiveVideo)) {
+                if (needVideo) {
+                    const lv = document.getElementById('localVideo');
+                    lv.srcObject = localStream;
+                    lv.play().catch(() => {});
+                }
+                return true;
+            }
             localStream.getTracks().forEach(t => t.stop());
             localStream = null;
         }
@@ -801,7 +820,9 @@
                 audio: { echoCancellation: true, noiseSuppression: true }
             });
             if (mode === 'video') {
-                document.getElementById('localVideo').srcObject = localStream;
+                const lv = document.getElementById('localVideo');
+                lv.srcObject = localStream;
+                lv.play().catch(() => {});
             }
             return true;
         } catch (err) {
@@ -820,16 +841,22 @@
         const ok = await ensureLocalStream(mode);
         if (!ok) return;
 
-        // Wipe any stale invites & queues before searching
-        await db.ref(`invites/${myUid}`).remove();
+        document.getElementById('friendJoinBanner').classList.remove('show');
+        if (window.location.search) {
+            window.history.replaceState({}, document.title, location.pathname);
+        }
+
+        // Clear any leftover invite & queue entries before starting
+        await db.ref(`invites/${myUid}`).remove().catch(() => {});
         await Promise.all([
-            db.ref(`queue/video/${myUid}`).remove(),
-            db.ref(`queue/audio/${myUid}`).remove(),
-            db.ref(`queue/chat/${myUid}`).remove()
+            db.ref(`queue/video/${myUid}`).remove().catch(() => {}),
+            db.ref(`queue/audio/${myUid}`).remove().catch(() => {}),
+            db.ref(`queue/chat/${myUid}`).remove().catch(() => {})
         ]);
 
         const t = getT();
         document.getElementById('searchTitle').innerText = t.searching(mode);
+        document.getElementById('searchSub').innerText = t.searchSub;
         document.getElementById('searchingScreen').classList.add('active');
         joinQueue(mode);
     }
@@ -874,6 +901,7 @@
             alert("This private room link is expired or invalid.");
             return;
         }
+        document.getElementById('friendJoinBanner').classList.remove('show');
         const callerId = roomData.caller;
         const pInfo = roomData.info && roomData.info[callerId] ? roomData.info[callerId] : null;
         await db.ref(`rooms/${roomId}/info/${myUid}`).set(myInfo);
@@ -889,97 +917,125 @@
         setTimeout(() => { document.getElementById('copyInviteBtn').innerText = "Copy"; }, 1800);
     }
 
-    // Atomic Lock-Free Matchmaking Queue
+    // Fixed Atomic Lock-Free Matchmaking Queue (v2.1)
     function joinQueue(mode) {
         stopQueue();
         isSearching = true;
         isMatching = false;
+        const t = getT();
+        document.getElementById('searchSub').innerText = t.searchSub;
 
-        const myQueueRef = db.ref(`queue/${mode}/${myUid}`);
-        myQueueRef.set({ ...myInfo, ts: firebase.database.ServerValue.TIMESTAMP });
-        myQueueRef.onDisconnect().remove();
-
-        // Listen for incoming match invite
-        inviteRef = db.ref(`invites/${myUid}`);
-        inviteRef.on('value', (snap) => {
+        // 1. Attach invite listener FIRST using local const (fixes v2.0 null-remove crash!)
+        const myInviteRef = db.ref(`invites/${myUid}`);
+        inviteRef = myInviteRef;
+        myInviteRef.on('value', (snap) => {
             const inv = snap.val();
             if (!inv || !inv.roomId || !isSearching || isMatching) return;
-            // Ignore stale invites older than 25s
-            if (inv.ts && Math.abs(sNow() - inv.ts) > 25000) {
-                inviteRef.remove();
+            if (serverOffsetReady && inv.ts && (sNow() - inv.ts > 60000)) {
+                myInviteRef.remove().catch(() => {});
                 return;
             }
             isMatching = true;
+            document.getElementById('searchSub').innerText = t.matchFound;
             stopQueue();
-            inviteRef.remove();
+            myInviteRef.remove().catch(() => {});
             enterRoom(inv.roomId, inv.callerId, inv.partner, 'callee', inv.mode || mode, false);
         });
 
+        // 2. Register self in queue
+        const qRef = db.ref(`queue/${mode}/${myUid}`);
+        myQueueRef = qRef;
+        qRef.set({ ...myInfo, ts: firebase.database.ServerValue.TIMESTAMP });
+        qRef.onDisconnect().remove();
+
+        // 3. Scan immediately & keep alive safely (never recreates removed entries!)
         scanQueue(mode);
         searchTimer = setInterval(() => {
-            if (!isSearching) return;
-            db.ref(`queue/${mode}/${myUid}/ts`).set(firebase.database.ServerValue.TIMESTAMP);
+            if (!isSearching || isMatching) return;
+            qRef.transaction((cur) => {
+                if (cur === null || cur.claimedBy) return;
+                return { ...cur, ts: firebase.database.ServerValue.TIMESTAMP };
+            }, undefined, false);
             scanQueue(mode);
-        }, 1600);
+        }, 1500);
     }
 
     function claimQueueEntry(path) {
         return new Promise((resolve) => {
             db.ref(path).transaction((cur) => {
-                if (cur === null) return undefined; // already taken/removed
-                return null; // atomically claim & delete
+                if (cur === null) return;
+                if (cur.claimedBy) return;
+                return { ...cur, claimedBy: myUid };
             }, (error, committed, snap) => {
-                resolve({ error, committed, snap });
+                const val = snap ? snap.val() : null;
+                resolve({
+                    error,
+                    committed: Boolean(!error && committed && val && val.claimedBy === myUid)
+                });
             }, false);
         });
     }
 
     async function scanQueue(mode) {
         if (!isSearching || isMatching) return;
-        const snap = await db.ref(`queue/${mode}`).once('value');
+        let snap;
+        try {
+            snap = await db.ref(`queue/${mode}`).once('value');
+        } catch (e) {
+            return;
+        }
         const list = snap.val();
         if (!list) return;
 
         const now = sNow();
+        const t = getT();
         for (const uid in list) {
             if (uid === myUid) continue;
             if (blockedUsers.includes(uid)) continue;
             const user = list[uid];
 
-            // Clean up truly stale entries (> 25s based on Firebase server clock)
-            if (!user || !user.ts || (now - user.ts > 25000)) {
-                db.ref(`queue/${mode}/${uid}`).remove();
+            if (!user) continue;
+            if (serverOffsetReady && user.ts && (now - user.ts > 45000)) {
+                db.ref(`queue/${mode}/${uid}`).remove().catch(() => {});
                 continue;
             }
+            if (user.claimedBy) continue;
 
-            // Strict deterministic single-initiator rule (NO clock override!)
+            // Deterministic single-initiator rule so both phones never create separate rooms
             if (myUid > uid) {
                 isMatching = true;
-                const res = await claimQueueEntry(`queue/${mode}/${uid}`);
+                const path = `queue/${mode}/${uid}`;
+                const res = await claimQueueEntry(path);
                 if (!res.committed) {
                     isMatching = false;
                     continue;
                 }
 
-                // We claimed partner atomically!
-                stopQueue();
-                const roomId = `r_${Math.floor(sNow())}_${Math.random().toString(36).slice(2, 7)}`;
-                await db.ref(`rooms/${roomId}`).set({
-                    mode: mode,
-                    createdAt: firebase.database.ServerValue.TIMESTAMP,
-                    caller: myUid,
-                    callee: uid,
-                    info: { [myUid]: myInfo, [uid]: user }
-                });
-                await db.ref(`invites/${uid}`).set({
-                    roomId: roomId,
-                    mode: mode,
-                    callerId: myUid,
-                    partner: myInfo,
-                    ts: firebase.database.ServerValue.TIMESTAMP
-                });
-
-                enterRoom(roomId, uid, user, 'caller', mode, false);
+                try {
+                    document.getElementById('searchSub').innerText = t.matchFound;
+                    stopQueue();
+                    const roomId = `r_${Math.floor(sNow())}_${Math.random().toString(36).slice(2, 7)}`;
+                    await db.ref(`rooms/${roomId}`).set({
+                        mode: mode,
+                        createdAt: firebase.database.ServerValue.TIMESTAMP,
+                        caller: myUid,
+                        callee: uid,
+                        info: { [myUid]: myInfo, [uid]: user }
+                    });
+                    await db.ref(`invites/${uid}`).set({
+                        roomId: roomId,
+                        mode: mode,
+                        callerId: myUid,
+                        partner: myInfo,
+                        ts: firebase.database.ServerValue.TIMESTAMP
+                    });
+                    await db.ref(path).remove().catch(() => {});
+                    enterRoom(roomId, uid, user, 'caller', mode, false);
+                } catch (err) {
+                    await db.ref(path).remove().catch(() => {});
+                    isMatching = false;
+                    joinQueue(mode);
+                }
                 return;
             }
         }
@@ -989,7 +1045,14 @@
         isSearching = false;
         if (searchTimer) { clearInterval(searchTimer); searchTimer = null; }
         if (inviteRef) { inviteRef.off(); inviteRef = null; }
-        db.ref(`queue/${currentMode}/${myUid}`).remove();
+        if (myQueueRef) {
+            const qRef = myQueueRef;
+            myQueueRef = null;
+            qRef.onDisconnect().cancel().catch(() => {});
+            qRef.remove().catch(() => {});
+        } else {
+            db.ref(`queue/${currentMode}/${myUid}`).remove().catch(() => {});
+        }
     }
 
     function cancelSearch() {
@@ -1059,7 +1122,9 @@
             document.getElementById('chatCloseX').style.display = 'inline';
         } else {
             document.getElementById('remoteVideo').style.display = 'block';
-            document.getElementById('localVideo').style.display = 'block';
+            const lv = document.getElementById('localVideo');
+            lv.style.display = 'block';
+            if (localStream) { lv.srcObject = localStream; lv.play().catch(() => {}); }
             document.getElementById('audioAvatar').classList.remove('active');
             document.getElementById('subtitleBox').style.display = 'flex';
             document.getElementById('speakBtn').style.display = 'inline-block';
@@ -1094,18 +1159,18 @@
             prepareWebRTC(activeRoom, role, mode);
         }
 
-        // Watch room live presence (knows if partner actually joined!)
+        // Watch room live presence
         const presentRef = db.ref(`rooms/${activeRoom}/present`);
         let partnerEverJoined = false;
 
-        // Caller safety timeout: if random partner never joins in 10s, retry automatically!
+        // Caller safety timeout: if random partner never joins in 12s, retry automatically
         if (role === 'caller' && !isPrivate) {
             joinTimeout = setTimeout(() => {
                 if (currentRoomId === activeRoom && !partnerEverJoined) {
                     appendChatBubble(t.partnerLeft, 'sys');
                     nextMatch();
                 }
-            }, 10000);
+            }, 12000);
         }
 
         presentRef.on('value', (snap) => {
@@ -1175,7 +1240,7 @@
         });
         roomRefs.push(feedRef);
 
-        // FINALLY mark myself present so the peer knows our listeners are ready!
+        // Mark myself present after listeners are ready
         myPresentRef = db.ref(`rooms/${activeRoom}/present/${myUid}`);
         myPresentRef.set(true);
         myPresentRef.onDisconnect().remove();
@@ -1421,7 +1486,9 @@
             }
             if (oldTrack) { localStream.removeTrack(oldTrack); oldTrack.stop(); }
             localStream.addTrack(newTrack);
-            document.getElementById('localVideo').srcObject = localStream;
+            const lv = document.getElementById('localVideo');
+            lv.srcObject = localStream;
+            lv.play().catch(() => {});
         } catch(e) {}
     }
 
@@ -1510,6 +1577,7 @@
         if (!ok) return;
         const t = getT();
         document.getElementById('searchTitle').innerText = t.searching(currentMode);
+        document.getElementById('searchSub').innerText = t.searchSub;
         document.getElementById('searchingScreen').classList.add('active');
         joinQueue(currentMode);
     }
@@ -1526,13 +1594,13 @@
         roomRefs = [];
 
         if (myPresentRef) {
-            myPresentRef.onDisconnect().cancel();
-            myPresentRef.remove();
+            myPresentRef.onDisconnect().cancel().catch(() => {});
+            myPresentRef.remove().catch(() => {});
             myPresentRef = null;
         }
         if (currentRoomId) {
             const rid = currentRoomId;
-            db.ref(`rooms/${rid}/ended`).set(true);
+            db.ref(`rooms/${rid}/ended`).set(true).catch(() => {});
             currentRoomId = null;
         }
         if (pc) { pc.close(); pc = null; }
