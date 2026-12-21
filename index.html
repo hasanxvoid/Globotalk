@@ -3,12 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Globotalk - Global Video, Audio & Live Translator</title>
+    <title>Globotalk - Global Video, Audio & Chat</title>
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
-    <!-- PeerJS (WebRTC Worldwide Calling) -->
-    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
@@ -21,60 +19,63 @@
 
         /* Header */
         .header {
-            background: #008069; padding: 12px 16px; display: flex;
+            background: #008069; padding: 12px 14px; display: flex;
             justify-content: space-between; align-items: center; z-index: 5;
         }
-        .brand { font-size: 20px; font-weight: 800; letter-spacing: 0.5px; display: flex; align-items: center; gap: 8px; }
+        .brand { font-size: 19px; font-weight: 800; letter-spacing: 0.4px; display: flex; align-items: center; gap: 6px; }
+        .header-right { display: flex; align-items: center; gap: 8px; }
         .online-badge { background: rgba(0,0,0,0.25); padding: 4px 10px; border-radius: 20px; font-size: 12px; color: #d9fdd3; }
 
-        /* Adsterra Banner Slot */
+        /* Ad Banner Slot */
         .ad-banner {
-            background: #1f2c34; min-height: 52px; display: flex; justify-content: center;
+            background: #1f2c34; min-height: 50px; display: flex; justify-content: center;
             align-items: center; font-size: 11px; color: #8696a0; border-bottom: 1px solid #2a3942;
         }
 
-        /* Lobby Screen */
+        /* Lobby */
         .lobby {
-            flex: 1; padding: 24px 20px; display: flex; flex-direction: column;
-            justify-content: center; gap: 14px; overflow-y: auto;
+            flex: 1; padding: 20px; display: flex; flex-direction: column;
+            justify-content: center; gap: 13px; overflow-y: auto;
         }
         .lobby h2 { font-size: 22px; text-align: center; color: #25d366; }
-        .lobby p { font-size: 13px; text-align: center; color: #8696a0; margin-bottom: 6px; }
+        .lobby p { font-size: 13px; text-align: center; color: #8696a0; margin-bottom: 4px; }
         .input-group label { display: block; font-size: 12px; color: #aebac1; margin-bottom: 5px; }
         .input-group input, .input-group select {
             width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid #2a3942;
             background: #202c33; color: white; font-size: 15px; outline: none;
         }
-        .btn-row { display: flex; gap: 10px; margin-top: 8px; }
+        .btn-row { display: flex; gap: 10px; margin-top: 6px; }
         .btn-main {
-            flex: 1; padding: 14px; border: none; border-radius: 12px; font-size: 15px;
+            flex: 1; padding: 13px 10px; border: none; border-radius: 12px; font-size: 14px;
             font-weight: bold; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 6px;
         }
         .btn-video { background: #25d366; color: #0b141a; }
         .btn-audio { background: #00a884; color: white; }
+        .btn-chat { width: 100%; background: #2a3942; color: #e9edef; border: 1px solid #3b4a54; }
 
         /* Searching Overlay */
         .searching {
-            position: absolute; inset: 0; background: rgba(11, 20, 26, 0.95); z-index: 20;
-            display: none; flex-direction: column; justify-content: center; align-items: center; gap: 16px; text-align: center; padding: 20px;
+            position: absolute; inset: 0; background: rgba(11, 20, 26, 0.96); z-index: 20;
+            display: none; flex-direction: column; justify-content: center; align-items: center;
+            gap: 15px; text-align: center; padding: 24px;
         }
         .searching.active { display: flex; }
         .pulse {
             width: 80px; height: 80px; border-radius: 50%; background: #25d366;
-            display: flex; justify-content: center; align-items: center; font-size: 32px;
+            display: flex; justify-content: center; align-items: center; font-size: 34px;
             animation: pulseAnim 1.4s infinite;
         }
         @keyframes pulseAnim {
             0% { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.7); }
-            70% { box-shadow: 0 0 0 25px rgba(37, 211, 102, 0); }
+            70% { box-shadow: 0 0 0 24px rgba(37, 211, 102, 0); }
             100% { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0); }
         }
         .cancel-btn {
-            background: #ea0038; color: white; border: none; padding: 10px 26px;
-            border-radius: 25px; font-weight: bold; cursor: pointer;
+            background: #ea0038; color: white; border: none; padding: 11px 28px;
+            border-radius: 25px; font-weight: bold; font-size: 14px; cursor: pointer;
         }
 
-        /* Active Call Screen */
+        /* Active Call / Chat Screen */
         .call-screen {
             position: absolute; inset: 0; background: #0b141a; z-index: 15;
             display: none; flex-direction: column;
@@ -85,16 +86,16 @@
             flex: 1; position: relative; background: #111b21; overflow: hidden;
             display: flex; justify-content: center; align-items: center;
         }
-        #remoteVideo { width: 100%; height: 100%; object-fit: cover; }
+        #remoteVideo { width: 100%; height: 100%; object-fit: cover; background: #000; }
         #localVideo {
-            position: absolute; top: 65px; right: 12px; width: 100px; height: 145px;
+            position: absolute; top: 66px; right: 12px; width: 96px; height: 138px;
             object-fit: cover; border-radius: 12px; border: 2px solid #25d366; background: #000; z-index: 5;
         }
 
         .partner-bar {
-            position: absolute; top: 12px; left: 12px; right: 12px; z-index: 6;
+            position: absolute; top: 10px; left: 10px; right: 10px; z-index: 8;
             display: flex; justify-content: space-between; align-items: center;
-            background: rgba(0,0,0,0.55); padding: 8px 14px; border-radius: 25px; backdrop-filter: blur(6px);
+            background: rgba(0,0,0,0.62); padding: 8px 14px; border-radius: 25px; backdrop-filter: blur(6px);
         }
         .partner-info { font-size: 14px; font-weight: bold; }
         .partner-sub { font-size: 11px; color: #25d366; }
@@ -108,59 +109,71 @@
 
         /* Live Translated Subtitles */
         .subtitle-box {
-            position: absolute; bottom: 14px; left: 12px; right: 12px; z-index: 6;
-            background: rgba(0, 0, 0, 0.72); padding: 10px 14px; border-radius: 12px;
-            font-size: 14px; line-height: 1.4; text-align: center; min-height: 44px;
-            display: flex; flex-direction: column; justify-content: center;
+            position: absolute; bottom: 12px; left: 10px; right: 10px; z-index: 6;
+            background: rgba(0, 0, 0, 0.74); padding: 9px 12px; border-radius: 12px;
+            text-align: center; min-height: 44px; display: flex; flex-direction: column; justify-content: center;
         }
         .sub-original { font-size: 11px; color: #aebac1; }
-        .sub-translated { font-size: 15px; font-weight: bold; color: #25d366; }
+        .sub-translated { font-size: 15px; font-weight: bold; color: #25d366; margin-top: 2px; }
 
-        /* Call Controls */
+        /* Controls Bar */
         .controls {
-            background: #1f2c34; padding: 12px 10px; display: flex;
-            justify-content: space-around; align-items: center; gap: 6px;
+            background: #1f2c34; padding: 11px 8px; display: flex;
+            justify-content: space-around; align-items: center; gap: 6px; z-index: 14;
         }
         .ctrl-btn {
-            background: #2a3942; color: white; border: none; width: 46px; height: 46px;
-            border-radius: 50%; font-size: 19px; cursor: pointer; display: flex;
-            justify-content: center; align-items: center; transition: 0.2s;
+            background: #2a3942; color: white; border: none; width: 45px; height: 45px;
+            border-radius: 50%; font-size: 18px; cursor: pointer; display: flex;
+            justify-content: center; align-items: center; position: relative;
         }
         .ctrl-btn.off { background: #ea0038; }
         .ctrl-btn.active-on { background: #25d366; color: #0b141a; }
+        .unread-dot {
+            position: absolute; top: 2px; right: 2px; width: 11px; height: 11px;
+            background: #ea0038; border-radius: 50%; display: none; border: 2px solid #1f2c34;
+        }
+        .unread-dot.show { display: block; }
         .next-btn {
-            background: #00a884; color: white; border: none; padding: 0 16px; height: 46px;
-            border-radius: 25px; font-weight: bold; font-size: 14px; cursor: pointer;
+            background: #00a884; color: white; border: none; padding: 0 15px; height: 45px;
+            border-radius: 25px; font-weight: bold; font-size: 13px; cursor: pointer;
         }
         .end-btn {
-            background: #ea0038; color: white; border: none; width: 46px; height: 46px;
-            border-radius: 50%; font-size: 19px; cursor: pointer;
+            background: #ea0038; color: white; border: none; width: 45px; height: 45px;
+            border-radius: 50%; font-size: 18px; cursor: pointer;
         }
 
-        /* In-Call Chat Drawer */
+        /* Chat Drawer (Over Video/Audio OR Full Screen in Chat Mode) */
         .chat-drawer {
-            position: absolute; bottom: 70px; left: 10px; right: 10px; height: 48%;
-            background: rgba(17, 27, 33, 0.95); border: 1px solid #2a3942; border-radius: 14px;
+            position: absolute; bottom: 68px; left: 8px; right: 8px; height: 52%;
+            background: rgba(17, 27, 33, 0.96); border: 1px solid #2a3942; border-radius: 14px;
             z-index: 12; display: none; flex-direction: column; overflow: hidden;
         }
         .chat-drawer.open { display: flex; }
+        .chat-drawer.full-mode {
+            top: 62px; bottom: 68px; left: 0; right: 0; height: auto;
+            border-radius: 0; border: none; background: #0b141a;
+        }
         .chat-header {
-            background: #202c33; padding: 8px 14px; display: flex; justify-content: space-between;
+            background: #202c33; padding: 9px 14px; display: flex; justify-content: space-between;
             align-items: center; font-size: 13px; font-weight: bold;
         }
-        .chat-messages { flex: 1; padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
-        .msg { max-width: 82%; padding: 7px 11px; border-radius: 10px; font-size: 13px; }
-        .msg.me { background: #005c4b; align-self: flex-end; }
-        .msg.them { background: #202c33; align-self: flex-start; }
-        .chat-input-bar { display: flex; padding: 8px; gap: 6px; background: #202c33; }
-        .chat-input-bar input {
-            flex: 1; padding: 9px 12px; border-radius: 20px; border: none;
-            background: #2a3942; color: white; outline: none; font-size: 13px;
+        .chat-messages {
+            flex: 1; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+        }
+        .msg { max-width: 82%; padding: 8px 12px; border-radius: 10px; font-size: 13.5px; word-wrap: break-word; }
+        .msg.me { background: #005c4b; align-self: flex-end; border-top-right-radius: 0; }
+        .msg.them { background: #202c33; align-self: flex-start; border-top-left-radius: 0; }
+        .msg img { max-width: 100%; border-radius: 8px; margin-top: 4px; display: block; }
+        .chat-input-bar { display: flex; padding: 8px; gap: 6px; background: #202c33; align-items: center; }
+        .chat-input-bar input[type="text"] {
+            flex: 1; padding: 9px 13px; border-radius: 20px; border: none;
+            background: #2a3942; color: white; outline: none; font-size: 14px;
         }
         .chat-input-bar button {
-            background: #25d366; color: #0b141a; border: none; padding: 0 14px;
+            background: #25d366; color: #0b141a; border: none; padding: 9px 14px;
             border-radius: 20px; font-weight: bold; cursor: pointer;
         }
+        .photo-btn { font-size: 20px; cursor: pointer; padding: 0 4px; }
     </style>
 </head>
 <body>
@@ -169,27 +182,42 @@
     <!-- Top Header -->
     <div class="header">
         <div class="brand">🌍 Globotalk</div>
-        <div class="online-badge" id="onlineCount">Global Live</div>
+        <div class="header-right">
+            <div class="online-badge" id="onlineCount">🟢 1 Online</div>
+        </div>
     </div>
 
     <!-- Adsterra Banner Slot (320x50) -->
     <div class="ad-banner">
-        <!-- Yahan apna Adsterra 320x50 Banner Script paste karein -->
         <span>Sponsored Ad Space (320x50)</span>
     </div>
 
     <!-- Lobby Screen -->
     <div class="lobby" id="lobbyScreen">
-        <h2>Globotalk Worldwide</h2>
-        <p>Kisi bhi country ke online user se turant judein — Audio, Video aur Live Translation ke saath.</p>
+        <h2 id="uiTitle">Globotalk Worldwide</h2>
+        <p id="uiSubtitle">Connect instantly with people worldwide via Video, Audio, or Chat with Live Translation.</p>
 
         <div class="input-group">
-            <label>Apna Naam</label>
-            <input type="text" id="myName" placeholder="e.g., Rahul, Sarah, Ali">
+            <label id="uiLangLabel">Your Language (App & Live Translation)</label>
+            <select id="myLang" onchange="applyUILanguage()">
+                <option value="en|en-US" selected>English</option>
+                <option value="hi|hi-IN">Hindi (हिंदी)</option>
+                <option value="es|es-ES">Spanish (Español)</option>
+                <option value="ar|ar-SA">Arabic (العربية)</option>
+                <option value="fr|fr-FR">French (Français)</option>
+                <option value="ru|ru-RU">Russian (Русский)</option>
+                <option value="pt|pt-BR">Portuguese (Português)</option>
+                <option value="ja|ja-JP">Japanese (日本語)</option>
+            </select>
         </div>
 
         <div class="input-group">
-            <label>Aapki Country</label>
+            <label id="uiNameLabel">Your Name</label>
+            <input type="text" id="myName" placeholder="Enter your name (e.g., Alex, Priya)">
+        </div>
+
+        <div class="input-group">
+            <label id="uiCountryLabel">Your Country</label>
             <select id="myCountry">
                 <option value="India 🇮🇳">India 🇮🇳</option>
                 <option value="USA 🇺🇸">USA 🇺🇸</option>
@@ -201,39 +229,26 @@
                 <option value="Russia 🇷🇺">Russia 🇷🇺</option>
                 <option value="Japan 🇯🇵">Japan 🇯🇵</option>
                 <option value="Brazil 🇧🇷">Brazil 🇧🇷</option>
-                <option value="Other 🌍">Other Country 🌍</option>
-            </select>
-        </div>
-
-        <div class="input-group">
-            <label>Aapki Bhasha (Isme bolenge aur sunenge)</label>
-            <select id="myLang">
-                <option value="hi|hi-IN">Hindi (हिंदी)</option>
-                <option value="en|en-US">English</option>
-                <option value="es|es-ES">Spanish (Español)</option>
-                <option value="ar|ar-SA">Arabic (العربية)</option>
-                <option value="fr|fr-FR">French (Français)</option>
-                <option value="ru|ru-RU">Russian (Русский)</option>
-                <option value="pt|pt-BR">Portuguese</option>
-                <option value="ja|ja-JP">Japanese</option>
+                <option value="Global 🌍">Other Country 🌍</option>
             </select>
         </div>
 
         <div class="btn-row">
-            <button class="btn-main btn-video" onclick="startGlobalMatch('video')">📹 Global Video</button>
-            <button class="btn-main btn-audio" onclick="startGlobalMatch('audio')">📞 Global Audio</button>
+            <button class="btn-main btn-video" id="uiBtnVideo" onclick="startGlobalMatch('video')">📹 Global Video</button>
+            <button class="btn-main btn-audio" id="uiBtnAudio" onclick="startGlobalMatch('audio')">📞 Global Audio</button>
         </div>
+        <button class="btn-main btn-chat" id="uiBtnChat" onclick="startGlobalMatch('chat')">💬 Global Text & Photo Chat</button>
     </div>
 
     <!-- Searching Screen -->
     <div class="searching" id="searchingScreen">
         <div class="pulse">🌍</div>
-        <h3 id="searchText">Duniya bhar mein partner dhundh rahe hain...</h3>
-        <p style="font-size:13px; color:#8696a0;">Jaise hi koi online milega, call apne aap jud jayega.</p>
-        <button class="cancel-btn" onclick="cancelSearch()">Cancel</button>
+        <h3 id="searchTitle">Finding a global partner...</h3>
+        <p id="searchSub" style="font-size:13px; color:#8696a0;">You will connect automatically as soon as someone joins the same mode.</p>
+        <button class="cancel-btn" id="uiCancelBtn" onclick="cancelSearch()">Cancel</button>
     </div>
 
-    <!-- Active Call Screen -->
+    <!-- Active Call / Chat Screen -->
     <div class="call-screen" id="callScreen">
         <div class="video-stage">
             <div class="partner-bar">
@@ -241,51 +256,57 @@
                     <div class="partner-info" id="partnerName">Connecting...</div>
                     <div class="partner-sub" id="partnerMeta">Global Call</div>
                 </div>
-                <button onclick="toggleSpeakTranslate()" id="speakBtn" style="background:#25d366; color:#0b141a; border:none; padding:5px 10px; border-radius:15px; font-size:11px; font-weight:bold; cursor:pointer;">🔊 Voice Dub: ON</button>
+                <button onclick="toggleSpeakTranslate()" id="speakBtn" style="background:#25d366; color:#0b141a; border:none; padding:5px 10px; border-radius:15px; font-size:11px; font-weight:bold; cursor:pointer;">🔊 Dub: ON</button>
             </div>
 
             <video id="remoteVideo" autoplay playsinline></video>
             <video id="localVideo" autoplay playsinline muted></video>
+            <audio id="remoteAudio" autoplay playsinline></audio>
 
             <div class="audio-avatar" id="audioAvatar">
                 <div class="big-circle" id="audioInitial">🌍</div>
-                <div style="font-size:16px; color:#d9fdd3;" id="audioStatus">Audio Connected</div>
+                <div style="font-size:15px; color:#d9fdd3;" id="audioStatus">Connecting audio...</div>
             </div>
 
             <!-- Live Subtitle Box -->
             <div class="subtitle-box" id="subtitleBox">
-                <div class="sub-original" id="subOriginal">Live Translator ready hai...</div>
-                <div class="sub-translated" id="subTranslated">🌐 button daba kar bolna shuru karein</div>
+                <div class="sub-original" id="subOriginal">Live Translator Ready</div>
+                <div class="sub-translated" id="subTranslated">Tap 🌐 to speak & auto-translate</div>
             </div>
         </div>
 
-        <!-- In-Call Chat Drawer -->
+        <!-- In-Call & Global Chat Drawer -->
         <div class="chat-drawer" id="chatDrawer">
             <div class="chat-header">
-                <span>Live Auto-Translate Chat</span>
-                <span style="cursor:pointer;" onclick="toggleChat()">✖</span>
+                <span id="uiChatTitle">Live Auto-Translate Chat</span>
+                <span id="chatCloseX" style="cursor:pointer; font-size:16px;" onclick="toggleChat()">✖</span>
             </div>
             <div class="chat-messages" id="chatMessages"></div>
             <div class="chat-input-bar">
-                <input type="text" id="chatInput" placeholder="Message likhein..." onkeypress="if(event.key==='Enter') sendChatMsg()">
-                <button onclick="sendChatMsg()">Send</button>
+                <label for="chatImgInput" class="photo-btn" title="Send Photo">📷</label>
+                <input type="file" id="chatImgInput" accept="image/*" style="display:none;" onchange="sendChatImage(event)">
+                <input type="text" id="chatInput" placeholder="Type a message..." onkeypress="if(event.key==='Enter') sendChatMsg()">
+                <button id="uiSendBtn" onclick="sendChatMsg()">Send</button>
             </div>
         </div>
 
-        <!-- Call Controls -->
+        <!-- Bottom Controls -->
         <div class="controls">
             <button class="ctrl-btn" id="micBtn" title="Mute/Unmute" onclick="toggleMic()">🎤</button>
             <button class="ctrl-btn" id="camBtn" title="Camera On/Off" onclick="toggleCam()">📷</button>
             <button class="ctrl-btn" id="transBtn" title="Live Voice Translator" onclick="toggleTranslator()">🌐</button>
-            <button class="ctrl-btn" id="chatBtn" title="Chat" onclick="toggleChat()">💬</button>
-            <button class="next-btn" onclick="nextMatch()">Next ⏭</button>
-            <button class="end-btn" title="End Call" onclick="endCall(true)">📞</button>
+            <button class="ctrl-btn" id="chatBtn" title="Live Chat" onclick="toggleChat()">
+                💬
+                <span class="unread-dot" id="unreadDot"></span>
+            </button>
+            <button class="next-btn" id="uiNextBtn" onclick="nextMatch()">Next ⏭</button>
+            <button class="end-btn" title="End" onclick="endSession(true)">📞</button>
         </div>
     </div>
 </div>
 
 <script>
-    // Globotalk Firebase Configuration
+    // Globotalk Firebase Config
     const firebaseConfig = {
         apiKey: "AIzaSyBQqFFYo7RS84dmJ69nVZoY7QcYyZWLjeQ",
         authDomain: "globotalk-4ce77.firebaseapp.com",
@@ -296,232 +317,593 @@
         appId: "1:858277839975:web:56af0b12aa06bbe45c80c2"
     };
 
-    let db = null, peer = null, myPeerId = null;
-    let localStream = null, currentCall = null;
-    let currentMode = 'video', currentRoomId = null;
-    let myInfo = {}, partnerInfo = {};
-    let isMuted = false, isCamOff = false, speakTranslation = true;
-    let recognition = null, isTranslating = false;
-    let queueRef = null, roomMsgRef = null, matchListenerRef = null;
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
 
-    function initSystem(callback) {
-        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-        db = firebase.database();
+    // Unique Session ID & Online Counter (Starts Immediately)
+    const myUid = 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    const presenceRef = db.ref('online_users/' + myUid);
+    presenceRef.set(true);
+    presenceRef.onDisconnect().remove();
+    db.ref('online_users').on('value', (snap) => {
+        document.getElementById('onlineCount').innerText = `🟢 ${snap.numChildren()} Online`;
+    });
 
-        if (peer && myPeerId) { callback(); return; }
+    // Multi-Language UI Dictionary
+    const uiText = {
+        en: {
+            title: "Globotalk Worldwide",
+            subtitle: "Connect instantly with people worldwide via Video, Audio, or Chat with Live Translation.",
+            langLabel: "Your Language (App & Live Translation)",
+            nameLabel: "Your Name",
+            namePh: "Enter your name (e.g., Alex, Priya)",
+            countryLabel: "Your Country",
+            btnVideo: "📹 Global Video",
+            btnAudio: "📞 Global Audio",
+            btnChat: "💬 Global Text & Photo Chat",
+            searching: (m) => `Finding a global ${m.toUpperCase()} partner...`,
+            searchSub: "Connecting automatically as soon as someone joins the same mode.",
+            cancel: "Cancel",
+            subReady: "Live Translator Ready",
+            subHint: "Tap 🌐 to speak & auto-translate",
+            chatTitle: "Live Auto-Translate Chat",
+            chatPh: "Type a message...",
+            send: "Send",
+            next: "Next ⏭",
+            connected: "Connected",
+            connecting: "Connecting...",
+            partnerLeft: "Partner disconnected. Tap Next to find someone new!"
+        },
+        hi: {
+            title: "Globotalk वर्ल्डवाइड",
+            subtitle: "दुनिया भर के लोगों से वीडियो, ऑडियो या चैट पर जुड़ें — लाइव ट्रांसलेशन के साथ।",
+            langLabel: "आपकी भाषा (ऐप और लाइव ट्रांसलेशन)",
+            nameLabel: "आपका नाम",
+            namePh: "अपना नाम लिखें",
+            countryLabel: "आपका देश",
+            btnVideo: "📹 ग्लोबल वीडियो",
+            btnAudio: "📞 ग्लोबल ऑडियो",
+            btnChat: "💬 ग्लोबल चैट और फोटो",
+            searching: (m) => `ग्लोबल ${m.toUpperCase()} पार्टनर खोज रहे हैं...`,
+            searchSub: "जैसे ही कोई ऑनलाइन जुड़ेगा, कॉल अपने आप कनेक्ट हो जाएगा।",
+            cancel: "कैंसिल",
+            subReady: "लाइव ट्रांसलेटर तैयार है",
+            subHint: "बोलने और ट्रांसलेट करने के लिए 🌐 दबाएं",
+            chatTitle: "लाइव ऑटो-ट्रांसलेट चैट",
+            chatPh: "मैसेज लिखें...",
+            send: "भेजें",
+            next: "अगला ⏭",
+            connected: "कनेक्ट हो गया",
+            connecting: "कनेक्ट हो रहा है...",
+            partnerLeft: "पार्टनर डिस्कनेक्ट हो गया। नए यूजर के लिए Next दबाएं!"
+        },
+        es: {
+            title: "Globotalk Mundial",
+            subtitle: "Conéctate al instante con personas de todo el mundo con traducción en vivo.",
+            langLabel: "Tu Idioma (App y Traducción)",
+            nameLabel: "Tu Nombre",
+            namePh: "Escribe tu nombre",
+            countryLabel: "Tu País",
+            btnVideo: "📹 Video Global",
+            btnAudio: "📞 Audio Global",
+            btnChat: "💬 Chat Global y Fotos",
+            searching: (m) => `Buscando pareja de ${m.toUpperCase()}...`,
+            searchSub: "Se conectará automáticamente en cuanto alguien se una.",
+            cancel: "Cancelar",
+            subReady: "Traductor en vivo listo",
+            subHint: "Toca 🌐 para hablar y traducir",
+            chatTitle: "Chat con Traducción",
+            chatPh: "Escribe un mensaje...",
+            send: "Enviar",
+            next: "Siguiente ⏭",
+            connected: "Conectado",
+            connecting: "Conectando...",
+            partnerLeft: "El usuario se desconectó. Toca Siguiente."
+        },
+        ar: {
+            title: "Globotalk العالمي",
+            subtitle: "تواصل فورًا مع أشخاص من جميع أنحاء العالم بالصوت والفيديو والترجمة الفورية.",
+            langLabel: "لغتك (التطبيق والترجمة)",
+            nameLabel: "اسمك",
+            namePh: "أدخل اسمك",
+            countryLabel: "بلدك",
+            btnVideo: "📹 فيديو عالمي",
+            btnAudio: "📞 صوت عالمي",
+            btnChat: "💬 دردشة عالمية وصور",
+            searching: (m) => `جاري البحث عن شريك ${m.toUpperCase()}...`,
+            searchSub: "سيتم الاتصال تلقائيًا بمجرد انضمام شخص آخر.",
+            cancel: "إلغاء",
+            subReady: "المترجم الفوري جاهز",
+            subHint: "اضغط 🌐 للتحدث والترجمة",
+            chatTitle: "دردشة بترجمة فورية",
+            chatPh: "اكتب رسالة...",
+            send: "إرسال",
+            next: "التالي ⏭",
+            connected: "متصل",
+            connecting: "جاري الاتصال...",
+            partnerLeft: "انقطع اتصال الطرف الآخر. اضغط التالي."
+        },
+        fr: {
+            title: "Globotalk Mondial",
+            subtitle: "Discutez instantanément avec le monde entier en vidéo, audio et chat traduit.",
+            langLabel: "Votre Langue",
+            nameLabel: "Votre Nom",
+            namePh: "Entrez votre nom",
+            countryLabel: "Votre Pays",
+            btnVideo: "📹 Vidéo Mondiale",
+            btnAudio: "📞 Audio Mondial",
+            btnChat: "💬 Chat Mondial & Photos",
+            searching: (m) => `Recherche d'un partenaire ${m.toUpperCase()}...`,
+            searchSub: "Connexion automatique dès qu'une personne rejoint.",
+            cancel: "Annuler",
+            subReady: "Traducteur prêt",
+            subHint: "Appuyez sur 🌐 pour parler et traduire",
+            chatTitle: "Chat Traduit en Direct",
+            chatPh: "Écrire un message...",
+            send: "Envoyer",
+            next: "Suivant ⏭",
+            connected: "Connecté",
+            connecting: "Connexion...",
+            partnerLeft: "Partenaire déconnecté. Appuyez sur Suivant."
+        },
+        ru: {
+            title: "Globotalk Глобальный",
+            subtitle: "Видео, аудио и чат с людьми по всему миру с живым переводом.",
+            langLabel: "Ваш язык",
+            nameLabel: "Ваше имя",
+            namePh: "Введите имя",
+            countryLabel: "Ваша страна",
+            btnVideo: "📹 Глобал Видео",
+            btnAudio: "📞 Глобал Аудио",
+            btnChat: "💬 Глобал Чат",
+            searching: (m) => `Поиск собеседника (${m.toUpperCase()})...`,
+            searchSub: "Подключение произойдет автоматически.",
+            cancel: "Отмена",
+            subReady: "Переводчик готов",
+            subHint: "Нажмите 🌐 чтобы говорить",
+            chatTitle: "Чат с переводом",
+            chatPh: "Напишите сообщение...",
+            send: "Отпр.",
+            next: "Далее ⏭",
+            connected: "Подключено",
+            connecting: "Подключение...",
+            partnerLeft: "Собеседник отключился. Нажмите Далее."
+        },
+        pt: {
+            title: "Globotalk Mundial",
+            subtitle: "Conecte-se ao vivo com pessoas do mundo todo por vídeo, áudio e chat.",
+            langLabel: "Seu Idioma",
+            nameLabel: "Seu Nome",
+            namePh: "Digite seu nome",
+            countryLabel: "Seu País",
+            btnVideo: "📹 Vídeo Global",
+            btnAudio: "📞 Áudio Global",
+            btnChat: "💬 Chat Global",
+            searching: (m) => `Procurando parceiro de ${m.toUpperCase()}...`,
+            searchSub: "Conexão automática assim que alguém entrar.",
+            cancel: "Cancelar",
+            subReady: "Tradutor pronto",
+            subHint: "Toque 🌐 para falar e traduzir",
+            chatTitle: "Chat com Tradução",
+            chatPh: "Digite uma mensagem...",
+            send: "Enviar",
+            next: "Próximo ⏭",
+            connected: "Conectado",
+            connecting: "Conectando...",
+            partnerLeft: "Parceiro desconectado. Toque em Próximo."
+        },
+        ja: {
+            title: "Globotalk グローバル",
+            subtitle: "ライブ翻訳付きで世界中の人とビデオ・音声・チャットで繋がろう。",
+            langLabel: "言語 (アプリと翻訳)",
+            nameLabel: "名前",
+            namePh: "名前を入力",
+            countryLabel: "国",
+            btnVideo: "📹 グローバルビデオ",
+            btnAudio: "📞 グローバル音声",
+            btnChat: "💬 グローバルチャット",
+            searching: (m) => `${m.toUpperCase()}の相手を探しています...`,
+            searchSub: "相手が見つかると自動で接続されます。",
+            cancel: "キャンセル",
+            subReady: "ライブ翻訳準備完了",
+            subHint: "🌐を押して話すと翻訳されます",
+            chatTitle: "自動翻訳チャット",
+            chatPh: "メッセージを入力...",
+            send: "送信",
+            next: "次へ ⏭",
+            connected: "接続済み",
+            connecting: "接続中...",
+            partnerLeft: "相手が退出しました。「次へ」を押してください。"
+        }
+    };
 
-        peer = new Peer({
-            config: {
-                iceServers: [
-                    { urls: 'stun:stun.l.google.com:19302' },
-                    { urls: 'stun:stun1.l.google.com:19302' },
-                    { urls: 'stun:stun2.l.google.com:19302' }
-                ]
-            }
-        });
-
-        peer.on('open', (id) => {
-            myPeerId = id;
-            const presenceRef = db.ref('online_users/' + id);
-            presenceRef.set(true);
-            presenceRef.onDisconnect().remove();
-            db.ref('online_users').on('value', (snap) => {
-                document.getElementById('onlineCount').innerText = `🟢 ${snap.numChildren()} Online`;
-            });
-            callback();
-        });
-
-        peer.on('call', (call) => {
-            if (!localStream) return;
-            currentCall = call;
-            call.answer(localStream);
-            call.on('stream', (remoteStream) => {
-                attachRemoteStream(remoteStream);
-            });
-            call.on('close', () => {
-                if (currentRoomId) endCall(true);
-            });
-        });
+    function getT() {
+        const code = document.getElementById('myLang').value.split('|')[0];
+        return uiText[code] || uiText.en;
     }
 
-    async function startGlobalMatch(mode) {
-        const name = document.getElementById('myName').value.trim();
-        if (!name) { alert("Pehle apna naam likhein!"); return; }
+    function applyUILanguage() {
+        const t = getT();
+        document.getElementById('uiTitle').innerText = t.title;
+        document.getElementById('uiSubtitle').innerText = t.subtitle;
+        document.getElementById('uiLangLabel').innerText = t.langLabel;
+        document.getElementById('uiNameLabel').innerText = t.nameLabel;
+        document.getElementById('myName').placeholder = t.namePh;
+        document.getElementById('uiCountryLabel').innerText = t.countryLabel;
+        document.getElementById('uiBtnVideo').innerText = t.btnVideo;
+        document.getElementById('uiBtnAudio').innerText = t.btnAudio;
+        document.getElementById('uiBtnChat').innerText = t.btnChat;
+        document.getElementById('searchSub').innerText = t.searchSub;
+        document.getElementById('uiCancelBtn').innerText = t.cancel;
+        document.getElementById('subOriginal').innerText = t.subReady;
+        document.getElementById('subTranslated').innerText = t.subHint;
+        document.getElementById('uiChatTitle').innerText = t.chatTitle;
+        document.getElementById('chatInput').placeholder = t.chatPh;
+        document.getElementById('uiSendBtn').innerText = t.send;
+        document.getElementById('uiNextBtn').innerText = t.next;
+    }
 
+    // App State
+    let localStream = null, pc = null;
+    let currentMode = 'video', currentRoomId = null, myRole = null;
+    let myInfo = {}, partnerInfo = {};
+    let isSearching = false, searchTimer = null;
+    let inviteRef = null, roomRefs = [];
+    let isMuted = false, isCamOff = false, speakTranslation = true;
+    let recognition = null, isTranslating = false;
+    let pendingIce = [];
+
+    const rtcConfig = {
+        iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'stun:stun2.l.google.com:19302' },
+            { urls: 'stun:stun.cloudflare.com:3478' }
+        ]
+    };
+
+    function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+    }
+
+    // Start Matching
+    async function startGlobalMatch(mode) {
+        const rawName = document.getElementById('myName').value.trim();
         const langParts = document.getElementById('myLang').value.split('|');
+
         myInfo = {
-            name: name,
+            name: rawName || ("Guest" + Math.floor(100 + Math.random() * 900)),
             country: document.getElementById('myCountry').value,
             langCode: langParts[0],
             speechCode: langParts[1]
         };
         currentMode = mode;
 
-        try {
-            if (localStream) localStream.getTracks().forEach(t => t.stop());
-            localStream = await navigator.mediaDevices.getUserMedia({
-                video: mode === 'video',
-                audio: true
-            });
-            document.getElementById('localVideo').srcObject = localStream;
-        } catch (err) {
-            alert("Camera ya Mic permission allow karein (aur app ko HTTPS link par kholein)!");
-            return;
-        }
-
-        document.getElementById('searchingScreen').classList.add('active');
-        document.getElementById('searchText').innerText = `Global ${mode.toUpperCase()} partner dhundh rahe hain...`;
-
-        initSystem(() => findOrWaitInQueue());
-    }
-
-    async function findOrWaitInQueue() {
-        const qPath = `waiting_queue/${currentMode}`;
-        const snap = await db.ref(qPath).once('value');
-        const waitingUsers = snap.val();
-
-        let matchedKey = null;
-        let matchedUser = null;
-
-        if (waitingUsers) {
-            for (const key in waitingUsers) {
-                if (key !== myPeerId) {
-                    matchedKey = key;
-                    matchedUser = waitingUsers[key];
-                    break;
+        if (mode === 'video' || mode === 'audio') {
+            try {
+                if (localStream) localStream.getTracks().forEach(t => t.stop());
+                localStream = await navigator.mediaDevices.getUserMedia({
+                    video: mode === 'video' ? { facingMode: 'user' } : false,
+                    audio: true
+                });
+                if (mode === 'video') {
+                    document.getElementById('localVideo').srcObject = localStream;
                 }
+            } catch (err) {
+                alert("Please allow Camera/Microphone permission in your browser settings!");
+                return;
             }
         }
 
-        if (matchedKey && matchedUser) {
-            const targetRef = db.ref(`${qPath}/${matchedKey}`);
-            targetRef.transaction((currentData) => {
-                if (currentData === null) return;
-                return null;
-            }, (error, committed) => {
-                if (committed) {
-                    const roomId = `room_${Date.now()}_${Math.floor(Math.random()*1000)}`;
-                    db.ref(`matches/${matchedKey}`).set({
-                        roomId: roomId,
-                        partner: myInfo
-                    });
-                    connectToPartner(roomId, matchedKey, matchedUser, true);
-                } else {
-                    findOrWaitInQueue();
-                }
-            });
-        } else {
-            queueRef = db.ref(`${qPath}/${myPeerId}`);
-            queueRef.set(myInfo);
-            queueRef.onDisconnect().remove();
+        const t = getT();
+        document.getElementById('searchTitle').innerText = t.searching(mode);
+        document.getElementById('searchingScreen').classList.add('active');
+        joinQueue(mode);
+    }
 
-            matchListenerRef = db.ref(`matches/${myPeerId}`);
-            matchListenerRef.on('value', (s) => {
-                const matchData = s.val();
-                if (matchData && matchData.roomId) {
-                    matchListenerRef.off();
-                    matchListenerRef.remove();
-                    connectToPartner(matchData.roomId, null, matchData.partner, false);
-                }
-            });
+    // Bulletproof Instant Matchmaking Queue
+    function joinQueue(mode) {
+        stopQueue();
+        isSearching = true;
+        const myQueueRef = db.ref(`queue/${mode}/${myUid}`);
+        myQueueRef.set({ ...myInfo, ts: Date.now() });
+        myQueueRef.onDisconnect().remove();
+
+        // Listen for incoming match invite
+        inviteRef = db.ref(`invites/${myUid}`);
+        inviteRef.on('value', (snap) => {
+            const inv = snap.val();
+            if (inv && inv.roomId && isSearching) {
+                stopQueue();
+                inviteRef.remove();
+                enterRoom(inv.roomId, inv.partner, 'callee', mode);
+            }
+        });
+
+        // Scan immediately & every 1.8s
+        scanQueue(mode);
+        searchTimer = setInterval(() => {
+            if (!isSearching) return;
+            db.ref(`queue/${mode}/${myUid}/ts`).set(Date.now());
+            scanQueue(mode);
+        }, 1800);
+    }
+
+    async function scanQueue(mode) {
+        if (!isSearching) return;
+        const snap = await db.ref(`queue/${mode}`).once('value');
+        const list = snap.val();
+        if (!list) return;
+
+        const now = Date.now();
+        for (const uid in list) {
+            if (uid === myUid) continue;
+            const user = list[uid];
+
+            // Clean up dead/stale queue entries older than 20 seconds
+            if (!user.ts || (now - user.ts > 20000)) {
+                db.ref(`queue/${mode}/${uid}`).remove();
+                continue;
+            }
+
+            // Deterministic tie-breaker so both users don't invite each other at once
+            if (myUid > uid || (now - user.ts > 3500)) {
+                stopQueue();
+                db.ref(`queue/${mode}/${uid}`).remove();
+                const roomId = 'r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+                await db.ref(`invites/${uid}`).set({
+                    roomId: roomId,
+                    mode: mode,
+                    partner: myInfo,
+                    ts: Date.now()
+                });
+                enterRoom(roomId, user, 'caller', mode);
+                return;
+            }
         }
     }
 
-    function connectToPartner(roomId, partnerPeerId, pInfo, shouldCall) {
+    function stopQueue() {
+        isSearching = false;
+        if (searchTimer) { clearInterval(searchTimer); searchTimer = null; }
+        if (inviteRef) { inviteRef.off(); inviteRef = null; }
+        db.ref(`queue/${currentMode}/${myUid}`).remove();
+    }
+
+    function cancelSearch() {
+        stopQueue();
+        if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+        document.getElementById('searchingScreen').classList.remove('active');
+    }
+
+    // Enter Matched Room (Video / Audio / Chat)
+    function enterRoom(roomId, pInfo, role, mode) {
         currentRoomId = roomId;
         partnerInfo = pInfo;
+        myRole = role;
+        pendingIce = [];
+        isMuted = false; isCamOff = false;
 
+        const t = getT();
         document.getElementById('searchingScreen').classList.remove('active');
         document.getElementById('callScreen').classList.add('active');
         document.getElementById('partnerName').innerText = `${pInfo.name} (${pInfo.country})`;
-        document.getElementById('partnerMeta').innerText = `Speaks: ${pInfo.langCode.toUpperCase()} • ${currentMode.toUpperCase()}`;
+        document.getElementById('partnerMeta').innerText = `${pInfo.langCode.toUpperCase()} • ${t.connecting}`;
         document.getElementById('chatMessages').innerHTML = '';
+        document.getElementById('unreadDot').classList.remove('show');
+        document.getElementById('micBtn').classList.remove('off');
+        document.getElementById('micBtn').innerText = '🎤';
+        document.getElementById('camBtn').classList.remove('off');
+        document.getElementById('camBtn').innerText = '📷';
 
-        if (currentMode === 'audio') {
+        const chatDrawer = document.getElementById('chatDrawer');
+        chatDrawer.classList.remove('open', 'full-mode');
+
+        if (mode === 'chat') {
             document.getElementById('remoteVideo').style.display = 'none';
             document.getElementById('localVideo').style.display = 'none';
+            document.getElementById('audioAvatar').classList.remove('active');
+            document.getElementById('subtitleBox').style.display = 'none';
+            document.getElementById('speakBtn').style.display = 'none';
+            document.getElementById('micBtn').style.display = 'none';
             document.getElementById('camBtn').style.display = 'none';
+            document.getElementById('transBtn').style.display = 'none';
+            document.getElementById('chatBtn').style.display = 'none';
+            document.getElementById('chatCloseX').style.display = 'none';
+            document.getElementById('partnerMeta').innerText = `${pInfo.langCode.toUpperCase()} • ${t.connected}`;
+            chatDrawer.classList.add('open', 'full-mode');
+        } else if (mode === 'audio') {
+            document.getElementById('remoteVideo').style.display = 'none';
+            document.getElementById('localVideo').style.display = 'none';
             document.getElementById('audioAvatar').classList.add('active');
             document.getElementById('audioInitial').innerText = pInfo.name.charAt(0).toUpperCase();
+            document.getElementById('audioStatus').innerText = t.connecting;
+            document.getElementById('subtitleBox').style.display = 'flex';
+            document.getElementById('speakBtn').style.display = 'inline-block';
+            document.getElementById('micBtn').style.display = 'flex';
+            document.getElementById('camBtn').style.display = 'none';
+            document.getElementById('transBtn').style.display = 'flex';
+            document.getElementById('chatBtn').style.display = 'flex';
+            document.getElementById('chatCloseX').style.display = 'inline';
         } else {
             document.getElementById('remoteVideo').style.display = 'block';
             document.getElementById('localVideo').style.display = 'block';
-            document.getElementById('camBtn').style.display = 'flex';
             document.getElementById('audioAvatar').classList.remove('active');
+            document.getElementById('subtitleBox').style.display = 'flex';
+            document.getElementById('speakBtn').style.display = 'inline-block';
+            document.getElementById('micBtn').style.display = 'flex';
+            document.getElementById('camBtn').style.display = 'flex';
+            document.getElementById('transBtn').style.display = 'flex';
+            document.getElementById('chatBtn').style.display = 'flex';
+            document.getElementById('chatCloseX').style.display = 'inline';
         }
 
-        if (shouldCall && partnerPeerId) {
-            currentCall = peer.call(partnerPeerId, localStream);
-            currentCall.on('stream', (remoteStream) => {
-                attachRemoteStream(remoteStream);
-            });
-            currentCall.on('close', () => {
-                if (currentRoomId) endCall(true);
-            });
-        }
-
-        roomMsgRef = db.ref(`rooms/${roomId}/feed`);
-        roomMsgRef.on('child_added', async (snap) => {
-            const data = snap.val();
-            if (data.senderId === myPeerId) return;
-
-            const translatedText = await translateText(data.text, data.lang, myInfo.langCode);
-
-            if (data.kind === 'speech') {
-                document.getElementById('subOriginal').innerText = `${partnerInfo.name}: "${data.text}"`;
-                document.getElementById('subTranslated').innerText = translatedText;
-                if (speakTranslation) speakText(translatedText, myInfo.speechCode);
-            } else if (data.kind === 'chat') {
-                appendChatBubble(`${translatedText} <br><small style="opacity:0.65">(${data.text})</small>`, 'them');
+        // Watch for partner disconnect
+        const endRef = db.ref(`rooms/${roomId}/ended`);
+        endRef.onDisconnect().set(true);
+        endRef.on('value', (snap) => {
+            if (snap.val() === true && currentRoomId === roomId) {
+                document.getElementById('partnerMeta').innerText = "Disconnected";
+                document.getElementById('audioStatus').innerText = t.partnerLeft;
+                appendChatBubble(`<i>${t.partnerLeft}</i>`, 'them');
             }
         });
+        roomRefs.push(endRef);
+
+        // Listen for Live Feed (Subtitles + Chat + Photos)
+        const feedRef = db.ref(`rooms/${roomId}/feed`);
+        feedRef.on('child_added', async (snap) => {
+            const data = snap.val();
+            if (!data || data.senderId === myUid) return;
+
+            if (data.kind === 'image') {
+                appendChatBubble(`<img src="${data.image}">`, 'them');
+                notifyChatIfClosed();
+                return;
+            }
+
+            const translated = await translateText(data.text, data.lang, myInfo.langCode);
+            if (data.kind === 'speech') {
+                document.getElementById('subOriginal').innerText = `${partnerInfo.name}: "${data.text}"`;
+                document.getElementById('subTranslated').innerText = translated;
+                if (speakTranslation) speakText(translated, myInfo.speechCode);
+            } else if (data.kind === 'chat') {
+                const showOrig = data.lang !== myInfo.langCode ? `<br><small style="opacity:0.65">${escapeHtml(data.text)}</small>` : '';
+                appendChatBubble(`${escapeHtml(translated)}${showOrig}`, 'them');
+                notifyChatIfClosed();
+            }
+        });
+        roomRefs.push(feedRef);
+
+        // Start Direct WebRTC for Video/Audio
+        if (mode === 'video' || mode === 'audio') {
+            startWebRTC(roomId, role, mode);
+        }
     }
 
-    function attachRemoteStream(remoteStream) {
-        const rv = document.getElementById('remoteVideo');
-        rv.srcObject = remoteStream;
-        rv.play().catch(() => {});
+    // Direct Native WebRTC via Firebase (No PeerJS Needed)
+    async function startWebRTC(roomId, role, mode) {
+        pc = new RTCPeerConnection(rtcConfig);
+        const t = getT();
+
+        if (localStream) {
+            localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+        }
+
+        pc.ontrack = (event) => {
+            const remoteStream = event.streams[0];
+            if (mode === 'video') {
+                const rv = document.getElementById('remoteVideo');
+                rv.srcObject = remoteStream;
+                rv.play().catch(() => {});
+            } else {
+                const ra = document.getElementById('remoteAudio');
+                ra.srcObject = remoteStream;
+                ra.play().catch(() => {});
+            }
+            document.getElementById('partnerMeta').innerText = `${partnerInfo.langCode.toUpperCase()} • ${t.connected}`;
+            document.getElementById('audioStatus').innerText = t.connected;
+        };
+
+        pc.oniceconnectionstatechange = () => {
+            if (!pc) return;
+            if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+                document.getElementById('partnerMeta').innerText = `${partnerInfo.langCode.toUpperCase()} • ${t.connected}`;
+                document.getElementById('audioStatus').innerText = t.connected;
+            }
+        };
+
+        const myIcePath = `rooms/${roomId}/ice/${role}`;
+        const partnerIcePath = `rooms/${roomId}/ice/${role === 'caller' ? 'callee' : 'caller'}`;
+
+        pc.onicecandidate = (event) => {
+            if (event.candidate) {
+                db.ref(myIcePath).push(event.candidate.toJSON());
+            }
+        };
+
+        const pIceRef = db.ref(partnerIcePath);
+        pIceRef.on('child_added', async (snap) => {
+            const cand = snap.val();
+            if (!cand || !pc) return;
+            if (pc.remoteDescription && pc.remoteDescription.type) {
+                try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch(e) {}
+            } else {
+                pendingIce.push(cand);
+            }
+        });
+        roomRefs.push(pIceRef);
+
+        if (role === 'caller') {
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            await db.ref(`rooms/${roomId}/offer`).set({ type: offer.type, sdp: offer.sdp });
+
+            const ansRef = db.ref(`rooms/${roomId}/answer`);
+            ansRef.on('value', async (snap) => {
+                const ans = snap.val();
+                if (ans && pc && !pc.currentRemoteDescription) {
+                    await pc.setRemoteDescription(new RTCSessionDescription(ans));
+                    flushPendingIce();
+                }
+            });
+            roomRefs.push(ansRef);
+        } else {
+            const offRef = db.ref(`rooms/${roomId}/offer`);
+            offRef.on('value', async (snap) => {
+                const offer = snap.val();
+                if (offer && pc && !pc.currentRemoteDescription) {
+                    await pc.setRemoteDescription(new RTCSessionDescription(offer));
+                    flushPendingIce();
+                    const answer = await pc.createAnswer();
+                    await pc.setLocalDescription(answer);
+                    await db.ref(`rooms/${roomId}/answer`).set({ type: answer.type, sdp: answer.sdp });
+                }
+            });
+            roomRefs.push(offRef);
+        }
     }
 
+    async function flushPendingIce() {
+        while (pendingIce.length > 0 && pc) {
+            const c = pendingIce.shift();
+            try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch(e) {}
+        }
+    }
+
+    // Translation & Voice Dubbing
     async function translateText(text, fromLang, toLang) {
         if (!text || fromLang === toLang) return text;
         try {
-            const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${fromLang}|${toLang}`;
-            const res = await fetch(url);
+            const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${fromLang}|${toLang}`);
             const json = await res.json();
             return json.responseData?.translatedText || text;
-        } catch {
-            return text;
-        }
+        } catch { return text; }
     }
 
     function speakText(text, speechCode) {
         if (!('speechSynthesis' in window)) return;
         window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = speechCode;
-        window.speechSynthesis.speak(utter);
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = speechCode;
+        window.speechSynthesis.speak(u);
     }
 
     function toggleTranslator() {
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SpeechRec) {
-            alert("Live Voice Translation Chrome browser par best kaam karta hai!");
-            return;
-        }
+        if (!SpeechRec) { alert("Live Voice Translation works best in Google Chrome!"); return; }
 
         const btn = document.getElementById('transBtn');
         if (isTranslating) {
             isTranslating = false;
             if (recognition) recognition.stop();
             btn.classList.remove('active-on');
-            document.getElementById('subOriginal').innerText = "Translator paused";
             return;
         }
 
         isTranslating = true;
         btn.classList.add('active-on');
-        document.getElementById('subOriginal').innerText = `Listening (${myInfo.langCode.toUpperCase()})... boliye!`;
+        document.getElementById('subOriginal').innerText = `Listening (${myInfo.langCode.toUpperCase()})...`;
 
         recognition = new SpeechRec();
         recognition.lang = myInfo.speechCode;
@@ -533,28 +915,23 @@
             if (spoken && currentRoomId) {
                 document.getElementById('subOriginal').innerText = `You: "${spoken}"`;
                 db.ref(`rooms/${currentRoomId}/feed`).push({
-                    senderId: myPeerId,
-                    kind: 'speech',
-                    text: spoken,
-                    lang: myInfo.langCode
+                    senderId: myUid, kind: 'speech', text: spoken, lang: myInfo.langCode
                 });
             }
         };
-
-        recognition.onend = () => {
-            if (isTranslating) { try { recognition.start(); } catch(e){} }
-        };
+        recognition.onend = () => { if (isTranslating) { try { recognition.start(); } catch(e){} } };
         recognition.start();
     }
 
     function toggleSpeakTranslate() {
         speakTranslation = !speakTranslation;
         const btn = document.getElementById('speakBtn');
-        btn.innerText = speakTranslation ? "🔊 Voice Dub: ON" : "🔇 Voice Dub: OFF";
+        btn.innerText = speakTranslation ? "🔊 Dub: ON" : "🔇 Dub: OFF";
         btn.style.background = speakTranslation ? "#25d366" : "#555";
         btn.style.color = speakTranslation ? "#0b141a" : "#fff";
     }
 
+    // Controls: Mic, Cam, Chat, Photo
     function toggleMic() {
         if (!localStream) return;
         isMuted = !isMuted;
@@ -574,18 +951,53 @@
     }
 
     function toggleChat() {
-        document.getElementById('chatDrawer').classList.toggle('open');
+        const drawer = document.getElementById('chatDrawer');
+        drawer.classList.toggle('open');
+        if (drawer.classList.contains('open')) {
+            document.getElementById('unreadDot').classList.remove('show');
+        }
+    }
+
+    function notifyChatIfClosed() {
+        if (!document.getElementById('chatDrawer').classList.contains('open')) {
+            document.getElementById('unreadDot').classList.add('show');
+        }
     }
 
     function sendChatMsg() {
         const input = document.getElementById('chatInput');
         const text = input.value.trim();
         if (!text || !currentRoomId) return;
-        appendChatBubble(text, 'me');
+        appendChatBubble(escapeHtml(text), 'me');
         db.ref(`rooms/${currentRoomId}/feed`).push({
-            senderId: myPeerId, kind: 'chat', text: text, lang: myInfo.langCode
+            senderId: myUid, kind: 'chat', text: text, lang: myInfo.langCode
         });
         input.value = '';
+    }
+
+    function sendChatImage(event) {
+        const file = event.target.files[0];
+        if (!file || !currentRoomId) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                const maxW = 480;
+                const scale = maxW / img.width;
+                canvas.width = img.width > maxW ? maxW : img.width;
+                canvas.height = img.width > maxW ? img.height * scale : img.height;
+                canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                const b64 = canvas.toDataURL('image/jpeg', 0.7);
+                appendChatBubble(`<img src="${b64}">`, 'me');
+                db.ref(`rooms/${currentRoomId}/feed`).push({
+                    senderId: myUid, kind: 'image', image: b64
+                });
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+        event.target.value = '';
     }
 
     function appendChatBubble(html, cls) {
@@ -597,37 +1009,42 @@
         box.scrollTop = box.scrollHeight;
     }
 
-    function cancelSearch() {
-        if (queueRef) queueRef.remove();
-        if (matchListenerRef) matchListenerRef.off();
-        if (localStream) localStream.getTracks().forEach(t => t.stop());
-        document.getElementById('searchingScreen').classList.remove('active');
-    }
-
+    // Next Match & End Session
     function nextMatch() {
-        endCall(false);
+        endSession(false);
+        const t = getT();
+        document.getElementById('searchTitle').innerText = t.searching(currentMode);
         document.getElementById('searchingScreen').classList.add('active');
-        findOrWaitInQueue();
+        joinQueue(currentMode);
     }
 
-    function endCall(goToLobby) {
+    function endSession(goToLobby) {
         isTranslating = false;
         if (recognition) { try { recognition.stop(); } catch(e){} }
         document.getElementById('transBtn').classList.remove('active-on');
 
-        if (currentCall) { currentCall.close(); currentCall = null; }
-        if (roomMsgRef) { roomMsgRef.off(); roomMsgRef = null; }
-        if (currentRoomId && db) { db.ref(`rooms/${currentRoomId}`).remove(); currentRoomId = null; }
+        roomRefs.forEach(r => r.off());
+        roomRefs = [];
+
+        if (currentRoomId) {
+            db.ref(`rooms/${currentRoomId}/ended`).set(true);
+            currentRoomId = null;
+        }
+        if (pc) { pc.close(); pc = null; }
 
         document.getElementById('remoteVideo').srcObject = null;
+        document.getElementById('remoteAudio').srcObject = null;
         document.getElementById('callScreen').classList.remove('active');
-        document.getElementById('chatDrawer').classList.remove('open');
+        document.getElementById('chatDrawer').classList.remove('open', 'full-mode');
 
         if (goToLobby && localStream) {
             localStream.getTracks().forEach(t => t.stop());
             localStream = null;
         }
     }
+
+    // Apply default English UI on load
+    applyUILanguage();
 </script>
 </body>
 </html>
