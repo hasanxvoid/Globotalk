@@ -323,6 +323,16 @@
             gap: 8px;
             padding: 11px;
         }
+        .btn-world {
+            width: 100%;
+            background: linear-gradient(135deg, #1d4ed8 0%, #0284c7 100%);
+            color: #ffffff;
+            border: 1px solid rgba(125, 211, 252, 0.35);
+            flex-direction: row;
+            gap: 8px;
+            padding: 11px;
+            box-shadow: 0 6px 18px rgba(2, 132, 199, 0.25);
+        }
 
         .share-row {
             display: grid;
@@ -466,6 +476,7 @@
 
         .video-stage {
             flex: 1;
+            min-height: 0;
             position: relative;
             background: radial-gradient(circle at center, #14222e 0%, #070d12 100%);
             overflow: hidden;
@@ -764,29 +775,54 @@
             left: 10px;
             right: 60px;
             z-index: 8;
-            background: rgba(8, 14, 20, 0.78);
-            border: 1px solid rgba(255, 255, 255, 0.09);
-            padding: 8px 12px;
+            background: rgba(8, 14, 20, 0.84);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 7px 11px;
             border-radius: 14px;
             text-align: left;
-            min-height: 46px;
+            min-height: 50px;
             display: flex;
             flex-direction: column;
             justify-content: center;
-            backdrop-filter: blur(8px);
+            gap: 2px;
+            backdrop-filter: blur(10px);
         }
-        .sub-original { font-size: 11px; color: #94a3b8; }
-        .sub-translated { font-size: 13.5px; font-weight: 700; color: #4ade80; margin-top: 2px; }
+        .sub-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+        }
+        .sub-lang-select {
+            background: rgba(37, 211, 102, 0.16);
+            color: #86efac;
+            border: 1px solid rgba(37, 211, 102, 0.4);
+            border-radius: 10px;
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 2px 6px;
+            outline: none;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .sub-lang-select option {
+            background: #0c141c;
+            color: #f1f5f9;
+        }
+        .sub-original { font-size: 11px; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .sub-translated { font-size: 13.5px; font-weight: 700; color: #4ade80; margin-top: 1px; line-height: 1.3; }
 
         /* Bottom Controls Bar */
         .controls {
-            background: rgba(18, 28, 37, 0.96);
+            background: rgba(18, 28, 37, 0.98);
             border-top: 1px solid var(--border-glass);
-            padding: 10px 8px calc(10px + env(safe-area-inset-bottom, 0px));
+            padding: 9px 8px calc(9px + env(safe-area-inset-bottom, 0px));
             display: flex;
             justify-content: space-around;
             align-items: center;
             gap: 5px;
+            flex-shrink: 0;
+            position: relative;
             z-index: 22;
         }
         .ctrl-btn {
@@ -857,26 +893,27 @@
             justify-content: center;
         }
 
-        /* Smooth Bottom-Sheet Chat Drawer */
+        /* Smooth Bottom-Sheet Chat Drawer (Lives INSIDE .video-stage so it NEVER overlaps .controls) */
         .chat-drawer {
             position: absolute;
-            bottom: 64px;
+            bottom: 8px;
             left: 8px;
             right: 8px;
-            height: 56%;
-            background: rgba(13, 22, 30, 0.96);
-            border: 1px solid rgba(255, 255, 255, 0.12);
+            height: 64%;
+            max-height: calc(100% - 76px);
+            background: rgba(13, 22, 30, 0.97);
+            border: 1px solid rgba(255, 255, 255, 0.14);
             border-radius: 18px 18px 14px 14px;
             z-index: 18;
             display: flex;
             flex-direction: column;
             overflow: hidden;
             backdrop-filter: blur(16px);
-            box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.55);
+            box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.6);
             transform: translateY(115%);
             opacity: 0;
             pointer-events: none;
-            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
         }
         .chat-drawer.open {
             transform: translateY(0);
@@ -884,11 +921,12 @@
             pointer-events: auto;
         }
         .chat-drawer.full-mode {
-            top: 62px;
-            bottom: 64px;
+            top: 72px;
+            bottom: 0;
             left: 0;
             right: 0;
             height: auto;
+            max-height: none;
             border-radius: 0;
             border: none;
             background: var(--bg-app);
@@ -905,14 +943,15 @@
         .chat-drawer.full-mode .sheet-handle { display: none; }
 
         .chat-header {
-            background: rgba(26, 39, 50, 0.85);
-            padding: 8px 13px;
+            background: rgba(26, 39, 50, 0.9);
+            padding: 7px 12px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             font-size: 12.5px;
             font-weight: 700;
             border-bottom: 1px solid var(--border-glass);
+            flex-shrink: 0;
         }
         .chat-header-actions {
             display: flex;
@@ -929,15 +968,83 @@
             font-weight: 700;
             cursor: pointer;
         }
+
+        /* Top Quick Translate Language Bar */
+        .lang-quick-bar {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            background: rgba(15, 25, 34, 0.95);
+            border-bottom: 1px solid var(--border-glass);
+            overflow-x: auto;
+            scrollbar-width: none;
+            flex-shrink: 0;
+        }
+        .lang-quick-bar::-webkit-scrollbar { display: none; }
+        .lang-bar-label {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #94a3b8;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .lang-chip {
+            background: #1e2d38;
+            color: #cbd5e1;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 4px 10px;
+            border-radius: 14px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.16s, color 0.16s, border-color 0.16s;
+        }
+        .lang-chip.active {
+            background: #25d366;
+            color: #05130b;
+            border-color: #25d366;
+        }
+
         .chat-messages {
             flex: 1;
-            padding: 12px;
+            min-height: 0;
+            padding: 10px 12px;
             overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
             display: flex;
             flex-direction: column;
             gap: 8px;
             user-select: text;
         }
+        .msg-orig {
+            margin-top: 3px;
+            font-size: 11px;
+            opacity: 0.68;
+            line-height: 1.3;
+        }
+        .msg-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 5px;
+        }
+        .msg-act-btn {
+            background: rgba(255, 255, 255, 0.08);
+            color: #cbd5e1;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 2px 7px;
+            font-size: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+        }
+        .msg-act-btn:active { transform: scale(0.94); }
         .msg {
             max-width: 82%;
             padding: 8px 12px;
@@ -991,7 +1098,8 @@
             padding: 4px 14px;
             font-size: 11.5px;
             color: #86efac;
-            background: rgba(15, 25, 34, 0.9);
+            background: rgba(15, 25, 34, 0.94);
+            flex-shrink: 0;
         }
         .typing-bar.show { display: flex; }
         .typing-dots {
@@ -1019,7 +1127,10 @@
             gap: 6px;
             background: #17242f;
             align-items: center;
-            border-top: 1px solid var(--border-glass);
+            border-top: 1px solid rgba(255, 255, 255, 0.12);
+            flex-shrink: 0;
+            position: relative;
+            z-index: 5;
         }
         .icon-action-btn {
             background: #233340;
@@ -1065,6 +1176,124 @@
             font-weight: 800;
             font-size: 12.5px;
             cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        /* World Chat Public Group Screen */
+        .world-screen {
+            position: absolute;
+            inset: 0;
+            background: var(--bg-app);
+            z-index: 25;
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(16px);
+            transition: opacity 0.26s ease, transform 0.26s ease;
+        }
+        .world-screen.active {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
+        .world-header {
+            background: linear-gradient(135deg, #0f3d5e 0%, #0b2940 100%);
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+            flex-shrink: 0;
+        }
+        .world-header-left {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+            flex: 1;
+        }
+        .back-icon-btn {
+            background: rgba(255, 255, 255, 0.12);
+            color: #f1f5f9;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .back-icon-btn:active { transform: scale(0.92); }
+        .world-title-wrap {
+            min-width: 0;
+        }
+        .world-title {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: #f8fafc;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .world-sub {
+            font-size: 11px;
+            color: #7dd3fc;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 1px;
+        }
+        .world-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .world-messages {
+            flex: 1;
+            min-height: 0;
+            padding: 12px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            user-select: text;
+            background:
+                radial-gradient(200px 200px at 85% 15%, rgba(2, 132, 199, 0.08), transparent),
+                radial-gradient(220px 220px at 15% 85%, rgba(37, 211, 102, 0.06), transparent);
+        }
+        .msg-sender-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 3px;
+            font-size: 10.8px;
+        }
+        .msg-sender-name {
+            font-weight: 800;
+            color: #7dd3fc;
+        }
+        .msg.me .msg-sender-name {
+            color: #a7f3d0;
+        }
+        .msg-time {
+            font-size: 9.8px;
+            opacity: 0.6;
+            flex-shrink: 0;
+        }
+        .msg-act-btn.danger {
+            color: #fca5a5;
+            border-color: rgba(239, 68, 68, 0.32);
+        }
+        .world-input-wrap {
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+            background: #17242f;
             flex-shrink: 0;
         }
 
@@ -1154,7 +1383,7 @@
             <span class="brand-logo">
                 <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
             </span>
-            Globotalk <span class="ver-tag">v2.2</span>
+            Globotalk <span class="ver-tag">v2.4</span>
         </div>
         <div class="header-right">
             <button class="install-pill" id="installPwaBtn" onclick="installPWA()">⬇ App</button>
@@ -1276,6 +1505,12 @@
                 <span class="wait-pill" id="waitChat"></span>
             </button>
 
+            <button class="btn-main btn-world" onclick="openWorldChat()">
+                <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                <span id="uiBtnWorld">World Chat (Public Group)</span>
+                <span class="wait-pill" id="waitWorld"></span>
+            </button>
+
             <div class="share-row">
                 <button class="btn-friend" id="uiBtnFriend" onclick="createPrivateRoom('video')">
                     <svg class="ico" style="width:15px;height:15px;" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -1370,38 +1605,45 @@
 
             <!-- Live Subtitle Box -->
             <div class="subtitle-box" id="subtitleBox">
-                <div class="sub-original" id="subOriginal">Live Translator Ready</div>
-                <div class="sub-translated" id="subTranslated">Tap Globe to speak & auto-translate</div>
-            </div>
-        </div>
-
-        <!-- Smooth Bottom-Sheet Chat Drawer -->
-        <div class="chat-drawer" id="chatDrawer">
-            <div class="sheet-handle"></div>
-            <div class="chat-header">
-                <span id="uiChatTitle">Live Auto-Translate Chat</span>
-                <div class="chat-header-actions">
-                    <button class="ice-btn" onclick="sendIcebreaker()" title="Send a fun conversation starter">✨ Icebreaker</button>
-                    <span id="chatCloseX" style="cursor:pointer; font-size:16px; padding:2px 6px;" onclick="toggleChat()">✕</span>
+                <div class="sub-top-row">
+                    <div class="sub-original" id="subOriginal">Live Translator Ready</div>
+                    <select class="sub-lang-select" id="callTargetLang" title="Translate To" onchange="onCallTargetLangChange(this.value)"></select>
                 </div>
+                <div class="sub-translated" id="subTranslated">Tap Globe or Chat to auto-translate</div>
             </div>
-            <div class="chat-messages" id="chatMessages"></div>
-            <div class="typing-bar" id="typingBar">
-                <span class="typing-dots"><i></i><i></i><i></i></span>
-                <span id="typingText">Partner is typing...</span>
-            </div>
-            <div class="chat-input-bar">
-                <label for="chatImgInput" class="icon-action-btn" title="Send Photo">
-                    <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                </label>
-                <input type="file" id="chatImgInput" accept="image/*" style="display:none;" onchange="sendChatImage(event)">
 
-                <button class="icon-action-btn" id="pttBtn" title="Hold or Tap to Record Voice Note" onclick="toggleVoiceNoteRecording()">
-                    <svg class="ico" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
-                </button>
+            <!-- Smooth Bottom-Sheet Chat Drawer (Strictly inside video-stage above bottom controls) -->
+            <div class="chat-drawer" id="chatDrawer">
+                <div class="sheet-handle"></div>
+                <div class="chat-header">
+                    <span id="uiChatTitle">Live Auto-Translate Chat</span>
+                    <div class="chat-header-actions">
+                        <button class="ice-btn" onclick="sendIcebreaker()" title="Send a fun conversation starter">✨ Icebreaker</button>
+                        <span id="chatCloseX" style="cursor:pointer; font-size:16px; padding:2px 6px;" onclick="toggleChat()">✕</span>
+                    </div>
+                </div>
+                <!-- Top Quick Language Selector Bar -->
+                <div class="lang-quick-bar" id="chatLangBar">
+                    <span class="lang-bar-label">🌐 Translate to:</span>
+                </div>
+                <div class="chat-messages" id="chatMessages"></div>
+                <div class="typing-bar" id="typingBar">
+                    <span class="typing-dots"><i></i><i></i><i></i></span>
+                    <span id="typingText">Partner is typing...</span>
+                </div>
+                <div class="chat-input-bar">
+                    <label for="chatImgInput" class="icon-action-btn" title="Send Photo">
+                        <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    </label>
+                    <input type="file" id="chatImgInput" accept="image/*" style="display:none;" onchange="sendChatImage(event)">
 
-                <input type="text" id="chatInput" placeholder="Type a message..." oninput="onChatTyping()" onkeypress="if(event.key==='Enter') sendChatMsg()">
-                <button class="send-btn" id="uiSendBtn" onclick="sendChatMsg()">Send</button>
+                    <button class="icon-action-btn" id="pttBtn" title="Tap to Record Voice Note" onclick="toggleVoiceNoteRecording()">
+                        <svg class="ico" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                    </button>
+
+                    <input type="text" id="chatInput" placeholder="Type a message..." oninput="onChatTyping()" onkeypress="if(event.key==='Enter') sendChatMsg()">
+                    <button class="send-btn" id="uiSendBtn" onclick="sendChatMsg()">Send</button>
+                </div>
             </div>
         </div>
 
@@ -1426,6 +1668,59 @@
             <button class="end-btn" title="End Call" onclick="endSession(true)">
                 <svg class="ico" viewBox="0 0 24 24"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>
             </button>
+        </div>
+    </div>
+
+    <!-- World Chat Public Group Screen -->
+    <div class="world-screen" id="worldChatScreen">
+        <div class="world-header">
+            <div class="world-header-left">
+                <button type="button" class="back-icon-btn" onclick="closeWorldChat()" title="Back to Lobby">
+                    <svg class="ico" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                </button>
+                <div class="world-title-wrap">
+                    <div class="world-title" id="uiWorldTitle">🌍 World Chat</div>
+                    <div class="world-sub">
+                        <span class="live-dot" style="width:6px;height:6px;"></span>
+                        <span id="worldOnlineCount">1 chatting now</span>
+                    </div>
+                </div>
+            </div>
+            <div class="world-header-actions">
+                <button type="button" class="mini-btn" id="worldDubBtn" onclick="toggleWorldDub()" style="background:rgba(255,255,255,0.14); color:#fff;">🔇 Dub: OFF</button>
+                <button type="button" class="ice-btn" onclick="sendWorldIcebreaker()" title="Send a topic">✨ Topic</button>
+            </div>
+        </div>
+
+        <!-- Top Quick Language Selector Bar for World Chat -->
+        <div class="lang-quick-bar" id="worldLangBar">
+            <span class="lang-bar-label">🌐 Translate:</span>
+        </div>
+
+        <!-- World Chat Feed -->
+        <div class="world-messages" id="worldMessages"></div>
+
+        <!-- World Chat Typing Indicator -->
+        <div class="typing-bar" id="worldTypingBar">
+            <span class="typing-dots"><i></i><i></i><i></i></span>
+            <span id="worldTypingText">Someone is typing...</span>
+        </div>
+
+        <!-- World Chat Input Bar -->
+        <div class="world-input-wrap">
+            <div class="chat-input-bar">
+                <label for="worldImgInput" class="icon-action-btn" title="Send Photo">
+                    <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                </label>
+                <input type="file" id="worldImgInput" accept="image/*" style="display:none;" onchange="sendWorldImage(event)">
+
+                <button type="button" class="icon-action-btn" id="worldPttBtn" title="Tap to Record Voice Note" onclick="toggleWorldVoiceNote()">
+                    <svg class="ico" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                </button>
+
+                <input type="text" id="worldChatInput" placeholder="Message everyone in World Chat..." oninput="onWorldTyping()" onkeypress="if(event.key==='Enter') sendWorldMsg()">
+                <button type="button" class="send-btn" id="uiWorldSendBtn" onclick="sendWorldMsg()">Send</button>
+            </div>
         </div>
     </div>
 
@@ -1605,6 +1900,9 @@
             btnVideo: "Global Video",
             btnAudio: "Global Audio",
             btnChat: "Global Text, Voice & Photo Chat",
+            btnWorld: "World Chat (Public Group)",
+            worldTitle: "🌍 World Chat",
+            worldPh: "Message everyone in World Chat...",
             btnFriend: "Private Friend Link",
             safety: "18+ Community • Encrypted P2P • Tap Flag anytime to report or block spam.",
             searching: (m) => `Finding a global ${m.toUpperCase()} partner...`,
@@ -1636,6 +1934,9 @@
             btnVideo: "ग्लोबल वीडियो",
             btnAudio: "ग्लोबल ऑडियो",
             btnChat: "ग्लोबल चैट, वॉइस और फोटो",
+            btnWorld: "वर्ल्ड चैट (सबके साथ ग्रुप चैट)",
+            worldTitle: "🌍 वर्ल्ड चैट",
+            worldPh: "वर्ल्ड चैट में सबको मैसेज लिखें...",
             btnFriend: "प्राइवेट फ्रेंड लिंक",
             safety: "18+ फ्रेंडली • किसी भी स्पैम यूज़र को रिपोर्ट/ब्लॉक करने के लिए 🚩 दबाएं।",
             searching: (m) => `ग्लोबल ${m.toUpperCase()} पार्टनर खोज रहे हैं...`,
@@ -1667,6 +1968,9 @@
             btnVideo: "Video Global",
             btnAudio: "Audio Global",
             btnChat: "Chat Global, Voz y Fotos",
+            btnWorld: "Chat Mundial (Grupo Público)",
+            worldTitle: "🌍 Chat Mundial",
+            worldPh: "Escribe para todos...",
             btnFriend: "Enlace Privado",
             safety: "18+ • Toca 🚩 para reportar o bloquear.",
             searching: (m) => `Buscando pareja de ${m.toUpperCase()}...`,
@@ -1698,6 +2002,9 @@
             btnVideo: "فيديو عالمي",
             btnAudio: "صوت عالمي",
             btnChat: "دردشة عالمية وصوت وصور",
+            btnWorld: "الدردشة العالمية (مجموعة عامة)",
+            worldTitle: "🌍 الدردشة العالمية",
+            worldPh: "اكتب رسالة للجميع...",
             btnFriend: "رابط صديق خاص",
             safety: "18+ • اضغط 🚩 للإبلاغ أو الحظر.",
             searching: (m) => `جاري البحث عن شريك ${m.toUpperCase()}...`,
@@ -1729,6 +2036,9 @@
             btnVideo: "Vidéo Mondiale",
             btnAudio: "Audio Mondial",
             btnChat: "Chat Mondial, Voix & Photos",
+            btnWorld: "Chat Mondial (Groupe Public)",
+            worldTitle: "🌍 Chat Mondial",
+            worldPh: "Écrire à tout le monde...",
             btnFriend: "Lien Ami Privé",
             safety: "18+ • Touchez 🚩 pour signaler ou bloquer.",
             searching: (m) => `Recherche d'un partenaire ${m.toUpperCase()}...`,
@@ -1760,6 +2070,9 @@
             btnVideo: "Глобал Видео",
             btnAudio: "Глобал Аудио",
             btnChat: "Глобал Чат и Голос",
+            btnWorld: "Мировой чат (Общий)",
+            worldTitle: "🌍 Мировой чат",
+            worldPh: "Написать всем в чате...",
             btnFriend: "Ссылка для друга",
             safety: "18+ • Нажмите 🚩 чтобы пожаловаться.",
             searching: (m) => `Поиск собеседника (${m.toUpperCase()})...`,
@@ -1791,6 +2104,9 @@
             btnVideo: "Vídeo Global",
             btnAudio: "Áudio Global",
             btnChat: "Chat Global, Voz e Fotos",
+            btnWorld: "Chat Mundial (Grupo Público)",
+            worldTitle: "🌍 Chat Mundial",
+            worldPh: "Mensagem para todos...",
             btnFriend: "Link para Amigo",
             safety: "18+ • Toque em 🚩 para denunciar.",
             searching: (m) => `Procurando parceiro de ${m.toUpperCase()}...`,
@@ -1822,6 +2138,9 @@
             btnVideo: "グローバルビデオ",
             btnAudio: "グローバル音声",
             btnChat: "グローバルチャット・音声",
+            btnWorld: "ワールドチャット（公開グループ）",
+            worldTitle: "🌍 ワールドチャット",
+            worldPh: "みんなにメッセージ...",
             btnFriend: "友達招待リンク",
             safety: "18+ • 🚩で通報・ブロック。",
             searching: (m) => `${m.toUpperCase()}の相手を探しています...`,
@@ -1863,6 +2182,10 @@
         document.getElementById('uiBtnVideo').innerText = t.btnVideo;
         document.getElementById('uiBtnAudio').innerText = t.btnAudio;
         document.getElementById('uiBtnChat').innerText = t.btnChat;
+        document.getElementById('uiBtnWorld').innerText = t.btnWorld || "World Chat (Public Group)";
+        document.getElementById('uiWorldTitle').innerText = t.worldTitle || "🌍 World Chat";
+        document.getElementById('worldChatInput').placeholder = t.worldPh || "Message everyone in World Chat...";
+        document.getElementById('uiWorldSendBtn').innerText = t.send;
         document.querySelector('#uiBtnFriend span').innerText = t.btnFriend;
         document.getElementById('uiSafety').innerText = t.safety;
         document.getElementById('searchSub').innerText = t.searchSub;
@@ -2446,6 +2769,9 @@
         answerSent = false;
         isMuted = false;
         isCamOff = false;
+        lastSubOrigText = '';
+        lastSubSenderName = '';
+        syncTargetLangFromProfile();
         stopCallTimer();
 
         const t = getT();
@@ -2649,16 +2975,32 @@
             const check = sanitizeChatText(String(data.text || ''));
             if (check.blocked) return;
             const cleanOrig = check.text;
+            const toLang = targetLangCode || myInfo.langCode || 'en';
+            const toSpeech = targetSpeechCode || myInfo.speechCode || 'en-US';
 
-            const translated = await translateText(cleanOrig, data.lang, myInfo.langCode);
+            const translated = await translateText(cleanOrig, 'auto', toLang);
             if (data.kind === 'speech') {
-                document.getElementById('subOriginal').innerText = `${partnerInfo.name}: "${cleanOrig}"`;
+                lastSubOrigText = cleanOrig;
+                lastSubSenderName = partnerInfo.name || 'Partner';
+                document.getElementById('subOriginal').innerText = `${lastSubSenderName}: "${cleanOrig}"`;
                 document.getElementById('subTranslated').innerText = translated;
-                if (speakTranslation) speakText(translated, myInfo.speechCode);
+                if (speakTranslation) speakText(translated, toSpeech);
             } else if (data.kind === 'chat') {
                 document.getElementById('typingBar').classList.remove('show');
-                const showOrig = data.lang !== myInfo.langCode ? `<br><small style="opacity:0.65">${escapeHtml(cleanOrig)}</small>` : '';
-                appendChatBubble(`${escapeHtml(translated)}${showOrig}`, 'them');
+                appendTextBubble({
+                    cls: 'them',
+                    origText: cleanOrig,
+                    translatedText: translated,
+                    srcLang: data.lang || 'auto',
+                    targetLang: toLang
+                });
+                if (currentMode === 'video' || currentMode === 'audio') {
+                    lastSubOrigText = cleanOrig;
+                    lastSubSenderName = partnerInfo.name || 'Partner';
+                    document.getElementById('subOriginal').innerText = `${lastSubSenderName}: "${cleanOrig}"`;
+                    document.getElementById('subTranslated').innerText = translated;
+                    if (speakTranslation) speakText(translated, toSpeech);
+                }
                 playPopSound();
                 notifyChatIfClosed();
             }
@@ -2905,29 +3247,197 @@
         pip.addEventListener('pointercancel', endDrag);
     })();
 
-    // Translation & Voice Dubbing (Intact)
+    // Quick Translation Languages & Tap-to-Translate Engine (v2.3)
+    const QUICK_LANGS = [
+        { code: 'hi', speech: 'hi-IN', label: '🇮🇳 हिंदी' },
+        { code: 'en', speech: 'en-US', label: '🇺🇸 English' },
+        { code: 'ur', speech: 'ur-PK', label: '🇵🇰 اردو' },
+        { code: 'es', speech: 'es-ES', label: '🇪🇸 Español' },
+        { code: 'ar', speech: 'ar-SA', label: '🇸🇦 العربية' },
+        { code: 'fr', speech: 'fr-FR', label: '🇫🇷 Français' },
+        { code: 'ru', speech: 'ru-RU', label: '🇷🇺 Русский' },
+        { code: 'pt', speech: 'pt-BR', label: '🇧🇷 Português' },
+        { code: 'ja', speech: 'ja-JP', label: '🇯🇵 日本語' },
+        { code: 'ko', speech: 'ko-KR', label: '🇰🇷 한국어' },
+        { code: 'de', speech: 'de-DE', label: '🇩🇪 Deutsch' },
+        { code: 'id', speech: 'id-ID', label: '🇮🇩 Indo' },
+        { code: 'tr', speech: 'tr-TR', label: '🇹🇷 Türkçe' }
+    ];
+
+    let targetLangCode = 'en';
+    let targetSpeechCode = 'en-US';
+    let lastSubOrigText = '';
+    let lastSubSenderName = '';
+    const translationCache = new Map();
+
+    function initQuickLangSelectors() {
+        const bars = [document.getElementById('chatLangBar'), document.getElementById('worldLangBar')].filter(Boolean);
+        const sel = document.getElementById('callTargetLang');
+        bars.forEach(bar => {
+            bar.innerHTML = '<span class="lang-bar-label">🌐 Translate:</span>';
+            QUICK_LANGS.forEach(item => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'lang-chip';
+                btn.dataset.code = item.code;
+                btn.innerText = item.label;
+                btn.onclick = () => setTargetTranslateLang(item.code, item.speech, item.label, true);
+                bar.appendChild(btn);
+            });
+        });
+        if (sel) {
+            sel.innerHTML = '';
+            QUICK_LANGS.forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = `${item.code}|${item.speech}`;
+                opt.innerText = `🌐 ${item.label}`;
+                sel.appendChild(opt);
+            });
+        }
+        syncTargetLangFromProfile();
+    }
+
+    function syncTargetLangFromProfile() {
+        const parts = (document.getElementById('myLang').value || 'en|en-US').split('|');
+        const code = parts[0] || 'en';
+        const speech = parts[1] || 'en-US';
+        const found = QUICK_LANGS.find(l => l.code === code) || QUICK_LANGS[1];
+        setTargetTranslateLang(found.code, found.speech || speech, found.label, false);
+    }
+
+    function onCallTargetLangChange(val) {
+        const parts = String(val || 'en|en-US').split('|');
+        const found = QUICK_LANGS.find(l => l.code === parts[0]) || QUICK_LANGS[1];
+        setTargetTranslateLang(found.code, found.speech, found.label, true);
+    }
+
+    async function setTargetTranslateLang(code, speech, label, retranslateExisting) {
+        targetLangCode = code;
+        targetSpeechCode = speech;
+
+        document.querySelectorAll('#chatLangBar .lang-chip, #worldLangBar .lang-chip').forEach(btn => {
+            const isAct = btn.dataset.code === code;
+            btn.classList.toggle('active', isAct);
+            if (isAct && retranslateExisting) {
+                btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            }
+        });
+
+        const sel = document.getElementById('callTargetLang');
+        if (sel) {
+            const v = `${code}|${speech}`;
+            if ([...sel.options].some(o => o.value === v)) sel.value = v;
+        }
+
+        if (retranslateExisting) {
+            showToast(`🌐 Translating to ${label}...`);
+            await retranslateAllExistingMessages();
+        }
+    }
+
+    async function retranslateAllExistingMessages() {
+        // Re-translate current live subtitle if present
+        if (lastSubOrigText) {
+            const tr = await translateText(lastSubOrigText, 'auto', targetLangCode);
+            document.getElementById('subOriginal').innerText = `${lastSubSenderName}: "${lastSubOrigText}"`;
+            document.getElementById('subTranslated').innerText = tr;
+        }
+        // Re-translate all incoming text bubbles in 1v1 chat & World Chat
+        const bubbles = document.querySelectorAll('#chatMessages .msg.them[data-orig-text], #worldMessages .msg.them[data-orig-text]');
+        for (const bubble of bubbles) {
+            const orig = bubble.dataset.origText;
+            if (!orig) continue;
+            const tr = await translateText(orig, 'auto', targetLangCode);
+            updateBubbleTranslationDOM(bubble, orig, tr);
+        }
+    }
+
+    async function retranslateBubble(btn) {
+        const bubble = btn.closest('.msg');
+        if (!bubble) return;
+        const orig = bubble.dataset.origText;
+        if (!orig) return;
+        const prevTxt = btn.innerText;
+        btn.innerText = '⏳...';
+        const tr = await translateText(orig, 'auto', targetLangCode);
+        updateBubbleTranslationDOM(bubble, orig, tr);
+        btn.innerText = prevTxt;
+    }
+
+    function speakBubble(btn) {
+        const bubble = btn.closest('.msg');
+        if (!bubble) return;
+        const mainEl = bubble.querySelector('.msg-main');
+        const txt = mainEl ? mainEl.innerText : (bubble.dataset.origText || '');
+        if (txt) speakText(txt, targetSpeechCode || myInfo.speechCode || 'en-US');
+    }
+
+    function updateBubbleTranslationDOM(bubble, origText, translatedText) {
+        const mainEl = bubble.querySelector('.msg-main');
+        const origEl = bubble.querySelector('.msg-orig');
+        if (mainEl) mainEl.innerText = translatedText;
+        if (origEl) {
+            const same = translatedText.trim().toLowerCase() === origText.trim().toLowerCase();
+            origEl.innerText = same ? '' : origText;
+            origEl.style.display = same ? 'none' : 'block';
+        }
+    }
+
+    // Bulletproof Auto-Detect Translator (Google Translate GTX primary + MyMemory fallback)
     async function translateText(text, fromLang, toLang) {
-        if (!text || fromLang === toLang) return text;
+        const clean = String(text || '').trim();
+        if (!clean || !toLang) return clean;
+        const cacheKey = `${toLang}::${clean}`;
+        if (translationCache.has(cacheKey)) return translationCache.get(cacheKey);
+
+        // 1. Primary: Google Translate free web endpoint with sl=auto (handles Hindi, Hinglish, English, Arabic, etc.)
         try {
-            const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${fromLang}|${toLang}`);
+            const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(toLang)}&dt=t&q=${encodeURIComponent(clean)}`;
+            const res = await fetch(url);
+            if (res.ok) {
+                const json = await res.json();
+                if (Array.isArray(json) && Array.isArray(json[0])) {
+                    const out = json[0].map(part => (Array.isArray(part) && part[0]) ? part[0] : '').join('').trim();
+                    if (out) {
+                        translationCache.set(cacheKey, out);
+                        return out;
+                    }
+                }
+            }
+        } catch (e) {}
+
+        // 2. Fallback: MyMemory API
+        try {
+            let src = (!fromLang || fromLang === 'auto') ? (toLang === 'en' ? 'hi' : 'en') : fromLang;
+            if (src === toLang) return clean;
+            const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean)}&langpair=${encodeURIComponent(src)}|${encodeURIComponent(toLang)}`);
             const json = await res.json();
             const out = json.responseData && json.responseData.translatedText;
-            if (json.responseStatus === 200 && out && !out.includes('MYMEMORY WARNING')) return out;
-            return text;
-        } catch { return text; }
+            if (json.responseStatus === 200 && out && !out.includes('MYMEMORY WARNING')) {
+                translationCache.set(cacheKey, out);
+                return out;
+            }
+        } catch (e) {}
+
+        return clean;
     }
 
     function speakText(text, speechCode) {
-        if (!('speechSynthesis' in window)) return;
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = speechCode;
-        window.speechSynthesis.speak(u);
+        if (!('speechSynthesis' in window) || !text) return;
+        try {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = speechCode || 'en-US';
+            window.speechSynthesis.speak(u);
+        } catch(e) {}
     }
 
     function toggleTranslator() {
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SpeechRec) { showToast("Live Voice Translation works best in Chrome!"); return; }
+        if (!SpeechRec) {
+            showToast("Use Live Chat + Dub ON for instant voice translation!");
+            return;
+        }
 
         const btn = document.getElementById('transBtn');
         if (isTranslating) {
@@ -2939,10 +3449,10 @@
 
         isTranslating = true;
         btn.classList.add('active-on');
-        document.getElementById('subOriginal').innerText = `Listening (${myInfo.langCode.toUpperCase()})...`;
+        document.getElementById('subOriginal').innerText = `Listening (${(myInfo.langCode || 'en').toUpperCase()})...`;
 
         recognition = new SpeechRec();
-        recognition.lang = myInfo.speechCode;
+        recognition.lang = myInfo.speechCode || 'en-US';
         recognition.continuous = true;
         recognition.interimResults = false;
 
@@ -2958,10 +3468,11 @@
             }
         };
         recognition.onerror = (ev) => {
-            if (ev.error === 'not-allowed' || ev.error === 'audio-capture') {
+            if (ev.error === 'not-allowed' || ev.error === 'audio-capture' || ev.error === 'service-not-allowed' || ev.error === 'aborted') {
                 isTranslating = false;
                 btn.classList.remove('active-on');
-                document.getElementById('subOriginal').innerText = "Mic busy on mobile — use live translated chat!";
+                document.getElementById('subOriginal').innerText = "Call mic busy on mobile — use Live Chat + Dub ON!";
+                showToast("Mobile call mic busy — Live Chat + Dub ON translates & speaks!");
             }
         };
         recognition.onend = () => { if (isTranslating) { try { recognition.start(); } catch(e){} } };
@@ -3072,7 +3583,7 @@
         }, 2200);
     }
 
-    function sendChatMsg(customText) {
+    function sendChatMsg(customText, customLang) {
         const input = document.getElementById('chatInput');
         const raw = (typeof customText === 'string' ? customText : input.value).trim();
         if (!raw || !currentRoomId) return;
@@ -3083,26 +3594,76 @@
             return;
         }
 
-        appendChatBubble(escapeHtml(check.text), 'me');
+        const sendLang = customLang || 'auto';
+        appendTextBubble({
+            cls: 'me',
+            origText: check.text,
+            translatedText: check.text,
+            srcLang: sendLang,
+            targetLang: targetLangCode
+        });
         db.ref(`rooms/${currentRoomId}/typing/${myUid}`).remove().catch(() => {});
         db.ref(`rooms/${currentRoomId}/feed`).push({
-            senderId: myUid, kind: 'chat', text: check.text, lang: myInfo.langCode
+            senderId: myUid, kind: 'chat', text: check.text, lang: sendLang
         });
         if (typeof customText !== 'string') input.value = '';
     }
 
-    const ICEBREAKERS = [
-        "Hey! 👋 Where in the world are you connecting from today?",
-        "What's the best thing that happened to you this week? ✨",
-        "If you could travel anywhere tomorrow for free, where would you go? ✈️",
-        "What song or artist have you been listening to on repeat lately? 🎧",
-        "Coffee, tea, or energy drinks — what powers your day? ☕",
-        "Two truths and a lie — want to play? You go first! 😄"
-    ];
+    const ICEBREAKERS_BY_LANG = {
+        en: [
+            "Hey! 👋 Where in the world are you connecting from today?",
+            "What's the best thing that happened to you this week? ✨",
+            "If you could travel anywhere tomorrow for free, where would you go? ✈️",
+            "What song or artist have you been listening to on repeat lately? 🎧",
+            "Coffee, tea, or energy drinks — what powers your day? ☕",
+            "Two truths and a lie — want to play? You go first! 😄"
+        ],
+        hi: [
+            "नमस्ते! 👋 आप आज दुनिया के किस हिस्से से जुड़े हैं?",
+            "इस हफ़्ते आपके साथ सबसे अच्छी बात क्या हुई? ✨",
+            "अगर कल फ्री में कहीं भी घूमने जाना हो, तो कहाँ जाएंगे? ✈️",
+            "आजकल कौन-सा गाना बार-बार सुन रहे हैं? 🎧",
+            "चाय या कॉफ़ी — आपको क्या ज़्यादा पसंद है? ☕",
+            "चलो एक गेम खेलते हैं — 2 सच और 1 झूठ, पहले आप बताओ! 😄"
+        ],
+        es: [
+            "¡Hola! 👋 ¿Desde qué parte del mundo te conectas hoy?",
+            "¿Qué es lo mejor que te pasó esta semana? ✨",
+            "Si pudieras viajar gratis mañana a cualquier lugar, ¿a dónde irías? ✈️",
+            "¿Café o té para empezar el día? ☕"
+        ],
+        ar: [
+            "مرحباً! 👋 من أي بلد تتواصل اليوم؟",
+            "ما أفضل شيء حدث لك هذا الأسبوع؟ ✨",
+            "لو أمكنك السفر مجاناً غداً، إلى أين ستذهب؟ ✈️"
+        ],
+        fr: [
+            "Salut ! 👋 D'où te connectes-tu aujourd'hui ?",
+            "Quelle est la meilleure chose qui te soit arrivée cette semaine ? ✨",
+            "Café ou thé pour bien démarrer la journée ? ☕"
+        ],
+        ru: [
+            "Привет! 👋 Из какой ты страны сегодня на связи?",
+            "Что лучшего случилось с тобой на этой неделе? ✨",
+            "Кофе или чай — что заряжает тебя с утра? ☕"
+        ],
+        pt: [
+            "Oi! 👋 De onde você está se conectando hoje?",
+            "Qual foi a melhor coisa da sua semana? ✨",
+            "Café ou chá para começar o dia? ☕"
+        ],
+        ja: [
+            "こんにちは！👋 今日はどこから接続していますか？",
+            "今週あった一番いいことは何ですか？✨",
+            "コーヒーと紅茶、どちらが好きですか？☕"
+        ]
+    };
     function sendIcebreaker() {
         if (!currentRoomId) return;
-        const pick = ICEBREAKERS[Math.floor(Math.random() * ICEBREAKERS.length)];
-        sendChatMsg(pick);
+        const lang = (myInfo && myInfo.langCode && ICEBREAKERS_BY_LANG[myInfo.langCode]) ? myInfo.langCode : 'en';
+        const list = ICEBREAKERS_BY_LANG[lang];
+        const pick = list[Math.floor(Math.random() * list.length)];
+        sendChatMsg(pick, lang);
     }
 
     // Compressed Voice Note Push-to-Talk in Chat (Max 10s, ~16kbps Opus/MP4)
@@ -3236,6 +3797,37 @@
         box.scrollTop = box.scrollHeight;
     }
 
+    function appendTextBubble({ cls, origText, translatedText, srcLang }) {
+        const box = document.getElementById('chatMessages');
+        const div = document.createElement('div');
+        div.className = `msg ${cls}`;
+        div.dataset.origText = origText;
+        div.dataset.srcLang = srcLang || 'auto';
+
+        const mainDiv = document.createElement('div');
+        mainDiv.className = 'msg-main';
+        mainDiv.innerText = translatedText || origText;
+
+        const origDiv = document.createElement('div');
+        origDiv.className = 'msg-orig';
+        const same = (translatedText || '').trim().toLowerCase() === origText.trim().toLowerCase();
+        origDiv.innerText = same ? '' : origText;
+        origDiv.style.display = same ? 'none' : 'block';
+
+        const actRow = document.createElement('div');
+        actRow.className = 'msg-actions';
+        actRow.innerHTML = `
+            <button type="button" class="msg-act-btn" onclick="retranslateBubble(this)" title="Translate to selected language">🔄 Translate</button>
+            <button type="button" class="msg-act-btn" onclick="speakBubble(this)" title="Listen">🔊</button>
+        `;
+
+        div.appendChild(mainDiv);
+        div.appendChild(origDiv);
+        div.appendChild(actRow);
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+    }
+
     // Next Match & End Session
     async function nextMatch() {
         endSession(false);
@@ -3297,15 +3889,479 @@
         }
     }
 
+    // ============================================================
+    // WORLD CHAT (Public Global Group Room — Uses Existing Rules!)
+    // Path: rooms/world_chat_global/{feed, present, typing}
+    // ============================================================
+    const WORLD_ROOM_ID = 'world_chat_global';
+    let isWorldChatOpen = false;
+    let worldDubEnabled = false;
+    let worldRefs = [];
+    let worldPresentRef = null;
+    let worldLoadedIds = new Set();
+    let worldLastSentAt = 0;
+    let worldTypingStopTimer = null;
+    let worldLastTypingSentAt = 0;
+    let worldTypingHideTimer = null;
+
+    // Live World Chat user counter on lobby pill (attached after auth ready)
+    authReadyPromise.then(() => {
+        db.ref(`rooms/${WORLD_ROOM_ID}/present`).on('value', (snap) => {
+            const count = snap.numChildren();
+            const pill = document.getElementById('waitWorld');
+            if (pill) {
+                if (count > 0) {
+                    pill.innerText = `${count} live`;
+                    pill.classList.add('show');
+                } else {
+                    pill.classList.remove('show');
+                }
+            }
+            const lbl = document.getElementById('worldOnlineCount');
+            if (lbl) {
+                const displayN = isWorldChatOpen ? Math.max(1, count) : count;
+                lbl.innerText = `${displayN} chatting now`;
+            }
+        });
+    }).catch(() => {});
+
+    function formatShortTime(ts) {
+        try {
+            const d = ts ? new Date(ts) : new Date();
+            return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        } catch(e) { return ''; }
+    }
+
+    async function openWorldChat() {
+        unlockAudio();
+        await authReadyPromise;
+        myInfo = buildMyInfo();
+        syncTargetLangFromProfile();
+
+        // Ensure no 1v1 queue or call is active
+        stopQueue();
+        if (currentRoomId) endSession(true);
+
+        isWorldChatOpen = true;
+        worldLoadedIds.clear();
+        const box = document.getElementById('worldMessages');
+        box.innerHTML = '';
+        appendWorldSystemMsg('🌍 Welcome to Globotalk World Chat! Be respectful — messages auto-translate into your selected language above.');
+        document.getElementById('worldTypingBar').classList.remove('show');
+        document.getElementById('worldChatScreen').classList.add('active');
+
+        // Mark self present in World Chat
+        if (worldPresentRef) {
+            worldPresentRef.onDisconnect().cancel().catch(() => {});
+            worldPresentRef.remove().catch(() => {});
+        }
+        worldPresentRef = db.ref(`rooms/${WORLD_ROOM_ID}/present/${myUid}`);
+        worldPresentRef.set(true).catch(() => {});
+        worldPresentRef.onDisconnect().remove();
+
+        // Detach any stale listeners
+        worldRefs.forEach(r => r.off());
+        worldRefs = [];
+
+        // Listen for Typing Indicator in World Chat
+        const wTypingRef = db.ref(`rooms/${WORLD_ROOM_ID}/typing`);
+        wTypingRef.on('value', (snap) => {
+            if (!isWorldChatOpen) return;
+            const map = snap.val() || {};
+            const now = sNow();
+            let activeTypers = 0;
+            for (const uid in map) {
+                if (uid !== myUid && !blockedUsers.includes(uid) && map[uid] && (!serverOffsetReady || (now - map[uid] < 4500))) {
+                    activeTypers++;
+                }
+            }
+            const bar = document.getElementById('worldTypingBar');
+            if (worldTypingHideTimer) clearTimeout(worldTypingHideTimer);
+            if (activeTypers > 0) {
+                document.getElementById('worldTypingText').innerText = activeTypers > 1 ? `${activeTypers} people are typing...` : 'Someone is typing...';
+                bar.classList.add('show');
+                worldTypingHideTimer = setTimeout(() => bar.classList.remove('show'), 3200);
+            } else {
+                bar.classList.remove('show');
+            }
+        });
+        worldRefs.push(wTypingRef);
+
+        // Listen for last 50 World Chat messages + live incoming messages
+        const feedQuery = db.ref(`rooms/${WORLD_ROOM_ID}/feed`).limitToLast(50);
+        const openedAt = Date.now();
+        feedQuery.on('child_added', async (snap) => {
+            if (!isWorldChatOpen) return;
+            const key = snap.key;
+            if (worldLoadedIds.has(key)) return;
+            worldLoadedIds.add(key);
+
+            const data = snap.val();
+            if (!data || !data.senderId) return;
+            if (blockedUsers.includes(data.senderId)) return;
+
+            const isMe = data.senderId === myUid;
+            const senderName = data.senderName || (isMe ? myInfo.name : 'Guest');
+            const senderCountry = data.senderCountry || 'Global 🌍';
+            const timeStr = formatShortTime(data.ts);
+
+            if (data.kind === 'image' && data.image) {
+                appendWorldMediaBubble({
+                    isMe,
+                    senderId: data.senderId,
+                    senderName,
+                    senderCountry,
+                    timeStr,
+                    innerHTML: `<img src="${escapeHtml(data.image)}" alt="Shared photo">`
+                });
+                return;
+            }
+
+            if (data.kind === 'audio' && data.audio) {
+                appendWorldMediaBubble({
+                    isMe,
+                    senderId: data.senderId,
+                    senderName,
+                    senderCountry,
+                    timeStr,
+                    innerHTML: buildVoiceNoteHTML(data.audio, data.dur || 0)
+                });
+                return;
+            }
+
+            const check = sanitizeChatText(String(data.text || ''));
+            if (check.blocked || !check.text) return;
+            const cleanOrig = check.text;
+
+            const toLang = targetLangCode || myInfo.langCode || 'en';
+            const translated = isMe ? cleanOrig : await translateText(cleanOrig, 'auto', toLang);
+
+            appendWorldTextBubble({
+                isMe,
+                senderId: data.senderId,
+                senderName,
+                senderCountry,
+                timeStr,
+                origText: cleanOrig,
+                translatedText: translated,
+                srcLang: data.lang || 'auto'
+            });
+
+            // Only play pop sound or dub for genuinely live incoming messages (after initial history load)
+            if (!isMe && (Date.now() - openedAt > 1500)) {
+                playPopSound();
+                if (worldDubEnabled) speakText(translated, targetSpeechCode || myInfo.speechCode || 'en-US');
+            }
+        });
+        worldRefs.push(feedQuery);
+    }
+
+    function closeWorldChat() {
+        isWorldChatOpen = false;
+        stopActiveVoiceNoteRecording();
+        document.getElementById('worldPttBtn').classList.remove('recording');
+        if (worldTypingStopTimer) { clearTimeout(worldTypingStopTimer); worldTypingStopTimer = null; }
+        if (worldTypingHideTimer) { clearTimeout(worldTypingHideTimer); worldTypingHideTimer = null; }
+        worldRefs.forEach(r => r.off());
+        worldRefs = [];
+        if (worldPresentRef) {
+            worldPresentRef.onDisconnect().cancel().catch(() => {});
+            worldPresentRef.remove().catch(() => {});
+            worldPresentRef = null;
+        }
+        db.ref(`rooms/${WORLD_ROOM_ID}/typing/${myUid}`).remove().catch(() => {});
+        document.getElementById('worldChatScreen').classList.remove('active');
+    }
+
+    function toggleWorldDub() {
+        worldDubEnabled = !worldDubEnabled;
+        const btn = document.getElementById('worldDubBtn');
+        btn.innerText = worldDubEnabled ? '🔊 Dub: ON' : '🔇 Dub: OFF';
+        btn.style.background = worldDubEnabled ? '#25d366' : 'rgba(255,255,255,0.14)';
+        btn.style.color = worldDubEnabled ? '#06140d' : '#fff';
+    }
+
+    function onWorldTyping() {
+        if (!isWorldChatOpen) return;
+        const now = Date.now();
+        if (now - worldLastTypingSentAt > 1500) {
+            worldLastTypingSentAt = now;
+            db.ref(`rooms/${WORLD_ROOM_ID}/typing/${myUid}`).set(firebase.database.ServerValue.TIMESTAMP).catch(() => {});
+        }
+        if (worldTypingStopTimer) clearTimeout(worldTypingStopTimer);
+        worldTypingStopTimer = setTimeout(() => {
+            db.ref(`rooms/${WORLD_ROOM_ID}/typing/${myUid}`).remove().catch(() => {});
+        }, 2200);
+    }
+
+    function sendWorldMsg(customText, customLang) {
+        if (!isWorldChatOpen) return;
+        const input = document.getElementById('worldChatInput');
+        const raw = (typeof customText === 'string' ? customText : input.value).trim();
+        if (!raw) return;
+
+        const now = Date.now();
+        if (now - worldLastSentAt < 1000) {
+            showToast("Slow down a bit!");
+            return;
+        }
+
+        const check = sanitizeChatText(raw);
+        if (check.blocked) {
+            showToast("🚫 " + check.reason);
+            return;
+        }
+
+        worldLastSentAt = now;
+        db.ref(`rooms/${WORLD_ROOM_ID}/typing/${myUid}`).remove().catch(() => {});
+        db.ref(`rooms/${WORLD_ROOM_ID}/feed`).push({
+            senderId: myUid,
+            senderName: myInfo.name || 'Guest',
+            senderCountry: myInfo.country || 'Global 🌍',
+            kind: 'chat',
+            text: check.text,
+            lang: customLang || 'auto',
+            ts: firebase.database.ServerValue.TIMESTAMP
+        }).catch(() => showToast("Could not send message. Check connection."));
+
+        if (typeof customText !== 'string') input.value = '';
+    }
+
+    function sendWorldIcebreaker() {
+        if (!isWorldChatOpen) return;
+        const lang = (myInfo && myInfo.langCode && ICEBREAKERS_BY_LANG[myInfo.langCode]) ? myInfo.langCode : 'en';
+        const list = ICEBREAKERS_BY_LANG[lang];
+        const pick = list[Math.floor(Math.random() * list.length)];
+        sendWorldMsg(pick, lang);
+    }
+
+    function sendWorldImage(event) {
+        const file = event.target.files[0];
+        if (!file || !isWorldChatOpen) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                const maxW = 420;
+                const scale = maxW / img.width;
+                canvas.width = img.width > maxW ? maxW : img.width;
+                canvas.height = img.width > maxW ? img.height * scale : img.height;
+                canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                const b64 = canvas.toDataURL('image/jpeg', 0.65);
+                if (b64.length > 350000) { showToast("Image too large. Try a smaller photo."); return; }
+                db.ref(`rooms/${WORLD_ROOM_ID}/feed`).push({
+                    senderId: myUid,
+                    senderName: myInfo.name || 'Guest',
+                    senderCountry: myInfo.country || 'Global 🌍',
+                    kind: 'image',
+                    image: b64,
+                    ts: firebase.database.ServerValue.TIMESTAMP
+                });
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+        event.target.value = '';
+    }
+
+    async function toggleWorldVoiceNote() {
+        if (!isWorldChatOpen) return;
+        const btn = document.getElementById('worldPttBtn');
+
+        if (voiceRecorder && voiceRecorder.state === 'recording') {
+            voiceRecorder.stop();
+            return;
+        }
+        if (!window.MediaRecorder) {
+            showToast("Voice notes are not supported on this browser.");
+            return;
+        }
+        try {
+            voiceTempStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+                ? 'audio/webm;codecs=opus'
+                : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
+            const opts = mime ? { mimeType: mime, audioBitsPerSecond: 16000 } : { audioBitsPerSecond: 16000 };
+            voiceChunks = [];
+            voiceRecorder = new MediaRecorder(voiceTempStream, opts);
+            voiceStartAt = Date.now();
+            btn.classList.add('recording');
+            showToast("🎙️ Recording voice note (tap mic again to send)...");
+
+            voiceRecorder.ondataavailable = (e) => {
+                if (e.data && e.data.size > 0) voiceChunks.push(e.data);
+            };
+            voiceRecorder.onstop = () => {
+                btn.classList.remove('recording');
+                if (voiceLimitTimer) { clearTimeout(voiceLimitTimer); voiceLimitTimer = null; }
+                if (voiceTempStream) {
+                    voiceTempStream.getTracks().forEach(t => t.stop());
+                    voiceTempStream = null;
+                }
+                const durSec = Math.max(1, Math.round((Date.now() - voiceStartAt) / 1000));
+                if (!voiceChunks.length || !isWorldChatOpen) return;
+                const blob = new Blob(voiceChunks, { type: voiceRecorder.mimeType || 'audio/webm' });
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    const b64 = reader.result;
+                    if (!b64 || b64.length > 350000) {
+                        showToast("Voice clip too long. Keep it under 10 seconds.");
+                        return;
+                    }
+                    db.ref(`rooms/${WORLD_ROOM_ID}/feed`).push({
+                        senderId: myUid,
+                        senderName: myInfo.name || 'Guest',
+                        senderCountry: myInfo.country || 'Global 🌍',
+                        kind: 'audio',
+                        audio: b64,
+                        dur: durSec,
+                        ts: firebase.database.ServerValue.TIMESTAMP
+                    });
+                };
+                reader.readAsDataURL(blob);
+            };
+
+            voiceRecorder.start();
+            voiceLimitTimer = setTimeout(() => {
+                if (voiceRecorder && voiceRecorder.state === 'recording') voiceRecorder.stop();
+            }, 10000);
+        } catch (err) {
+            btn.classList.remove('recording');
+            showToast("Please allow Microphone permission for voice notes.");
+        }
+    }
+
+    function reportWorldUser(uid, name) {
+        if (!uid || uid === myUid) return;
+        if (!blockedUsers.includes(uid)) {
+            blockedUsers.push(uid);
+            lsSet('gt_blocked', JSON.stringify(blockedUsers));
+        }
+        db.ref('reports').push({
+            reporter: myUid,
+            reported: uid,
+            reason: 'world_chat_report',
+            roomId: WORLD_ROOM_ID,
+            ts: firebase.database.ServerValue.TIMESTAMP
+        }).catch(() => {});
+        // Immediately hide all messages from this blocked user
+        const safeUid = (window.CSS && CSS.escape) ? CSS.escape(uid) : uid.replace(/["\]/g, '\$&');
+        document.querySelectorAll(`#worldMessages .msg[data-sender-id="${safeUid}"]`).forEach(el => el.remove());
+        showToast(`Blocked & reported ${name || 'user'}`);
+    }
+
+    function appendWorldSystemMsg(text) {
+        const box = document.getElementById('worldMessages');
+        const div = document.createElement('div');
+        div.className = 'msg sys';
+        div.innerText = text;
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+    }
+
+    function appendWorldMediaBubble({ isMe, senderId, senderName, senderCountry, timeStr, innerHTML }) {
+        const box = document.getElementById('worldMessages');
+        const div = document.createElement('div');
+        div.className = `msg ${isMe ? 'me' : 'them'}`;
+        div.dataset.senderId = senderId;
+
+        const meta = document.createElement('div');
+        meta.className = 'msg-sender-meta';
+        meta.innerHTML = `<span class="msg-sender-name">${escapeHtml(senderName)} (${escapeHtml(senderCountry)})</span><span class="msg-time">${escapeHtml(timeStr)}</span>`;
+        div.appendChild(meta);
+
+        const body = document.createElement('div');
+        body.innerHTML = innerHTML;
+        div.appendChild(body);
+
+        if (!isMe) {
+            const actRow = document.createElement('div');
+            actRow.className = 'msg-actions';
+            const repBtn = document.createElement('button');
+            repBtn.type = 'button';
+            repBtn.className = 'msg-act-btn danger';
+            repBtn.innerText = '🚩 Block';
+            repBtn.onclick = () => reportWorldUser(senderId, senderName);
+            actRow.appendChild(repBtn);
+            div.appendChild(actRow);
+        }
+
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+    }
+
+    function appendWorldTextBubble({ isMe, senderId, senderName, senderCountry, timeStr, origText, translatedText, srcLang }) {
+        const box = document.getElementById('worldMessages');
+        const div = document.createElement('div');
+        div.className = `msg ${isMe ? 'me' : 'them'}`;
+        div.dataset.senderId = senderId;
+        div.dataset.origText = origText;
+        div.dataset.srcLang = srcLang || 'auto';
+
+        const meta = document.createElement('div');
+        meta.className = 'msg-sender-meta';
+        meta.innerHTML = `<span class="msg-sender-name">${escapeHtml(senderName)} (${escapeHtml(senderCountry)})</span><span class="msg-time">${escapeHtml(timeStr)}</span>`;
+
+        const mainDiv = document.createElement('div');
+        mainDiv.className = 'msg-main';
+        mainDiv.innerText = translatedText || origText;
+
+        const origDiv = document.createElement('div');
+        origDiv.className = 'msg-orig';
+        const same = (translatedText || '').trim().toLowerCase() === origText.trim().toLowerCase();
+        origDiv.innerText = same ? '' : origText;
+        origDiv.style.display = same ? 'none' : 'block';
+
+        const actRow = document.createElement('div');
+        actRow.className = 'msg-actions';
+        actRow.innerHTML = `
+            <button type="button" class="msg-act-btn" onclick="retranslateBubble(this)" title="Translate to selected language">🔄 Translate</button>
+            <button type="button" class="msg-act-btn" onclick="speakBubble(this)" title="Listen">🔊</button>
+        `;
+        if (!isMe) {
+            const repBtn = document.createElement('button');
+            repBtn.type = 'button';
+            repBtn.className = 'msg-act-btn danger';
+            repBtn.innerText = '🚩';
+            repBtn.title = 'Block & Report';
+            repBtn.onclick = () => reportWorldUser(senderId, senderName);
+            actRow.appendChild(repBtn);
+        }
+
+        div.appendChild(meta);
+        div.appendChild(mainDiv);
+        div.appendChild(origDiv);
+        div.appendChild(actRow);
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+    }
+
     // Cleanup on tab close
     window.addEventListener('beforeunload', () => {
         stopQueue();
         if (myPresentRef) myPresentRef.remove();
+        if (worldPresentRef) worldPresentRef.remove();
         if (currentRoomId) db.ref(`rooms/${currentRoomId}/ended`).set(true);
     });
 
-    // Apply initial language
+    // Keep app cleanly above mobile virtual keyboard without hiding chat input bar
+    if (window.visualViewport) {
+        const syncViewportHeight = () => {
+            const appEl = document.getElementById('appRoot');
+            if (!appEl) return;
+            appEl.style.height = `${window.visualViewport.height}px`;
+            const box = document.getElementById('chatMessages');
+            if (box) box.scrollTop = box.scrollHeight;
+            const wbox = document.getElementById('worldMessages');
+            if (wbox) wbox.scrollTop = wbox.scrollHeight;
+        };
+        window.visualViewport.addEventListener('resize', syncViewportHeight);
+    }
+
+    // Apply initial language & quick translate chips
     applyUILanguage();
+    initQuickLangSelectors();
 
     // Register PWA Service Worker (only on http/https so local file preview never logs errors)
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
