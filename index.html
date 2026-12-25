@@ -1383,7 +1383,7 @@
             <span class="brand-logo">
                 <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
             </span>
-            Globotalk <span class="ver-tag">v2.4</span>
+            Globotalk <span class="ver-tag">v2.4.1</span>
         </div>
         <div class="header-right">
             <button class="install-pill" id="installPwaBtn" onclick="installPWA()">⬇ App</button>
@@ -4246,8 +4246,9 @@
             ts: firebase.database.ServerValue.TIMESTAMP
         }).catch(() => {});
         // Immediately hide all messages from this blocked user
-        const safeUid = (window.CSS && CSS.escape) ? CSS.escape(uid) : uid.replace(/["\]/g, '\$&');
-        document.querySelectorAll(`#worldMessages .msg[data-sender-id="${safeUid}"]`).forEach(el => el.remove());
+        document.querySelectorAll('#worldMessages .msg').forEach(el => {
+            if (el.dataset && el.dataset.senderId === uid) el.remove();
+        });
         showToast(`Blocked & reported ${name || 'user'}`);
     }
 
