@@ -407,6 +407,12 @@ jobs:
           text = re.sub(r'versionName\s+"[^"]+"', f'versionName "{v_name}"', text)
 
           if os.path.exists('android/app/release.jks') and 'signingConfigs' not in text:
+              text = re.sub(
+                  r'(buildTypes\s*\{\s*\n\s*release\s*\{)',
+                  r'\1\n            signingConfig signingConfigs.release',
+                  text,
+                  count=1
+              )
               signing_block = '''    signingConfigs {
                   release {
                       storeFile file("release.jks")
@@ -416,8 +422,7 @@ jobs:
                   }
               }
               buildTypes {'''
-              text = text.replace('    buildTypes {', signing_block, 1)
-              text = text.replace('        release {', '        release {\n            signingConfig signingConfigs.release', 1)
+              text = re.sub(r'[ \t]*buildTypes\s*\{', signing_block, text, count=1)
 
           with open(gradle_path, 'w', encoding='utf-8') as f:
               f.write(text)
