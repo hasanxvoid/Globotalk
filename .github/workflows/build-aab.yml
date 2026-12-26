@@ -1,0 +1,245 @@
+name: Build Globotalk Android AAB
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'App Version Name (e.g. 2.4.1)'
+        required: true
+        default: '2.4.1'
+      version_code:
+        description: 'App Version Code (increase every Play Store upload: 1, 2, 3...)'
+        required: true
+        default: '1'
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Check Keystore Secret
+        id: check_key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "has_key=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_key=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Prepare Web Assets in www/
+        run: |
+          mkdir -p www
+          cp index.html www/index.html
+          [ -f manifest.json ] && cp manifest.json www/manifest.json || true
+          [ -f sw.js ] && cp sw.js www/sw.js || true
+          [ -f privacy.html ] && cp privacy.html www/privacy.html || true
+          python3 - << 'PY'
+          with open('www/index.html', 'r', encoding='utf-8') as f:
+              html = f.read()
+          hide_css = "<style>.ad-banner{display:none!important;}</style></head>"
+          if "</head>" in html:
+              html = html.replace("</head>", hide_css, 1)
+          with open('www/index.html', 'w', encoding='utf-8') as f:
+              f.write(html)
+          print("Prepared www/index.html for Android Play Store build")
+          PY
+
+      - name: Install Capacitor & Add Android Platform
+        run: |
+          npm install
+          npx cap add android
+          npx cap sync android
+
+      - name: Configure Permissions, SDK 36, Version & App Icons
+        env:
+          VERSION_NAME: ${{ github.event.inputs.version_name || '2.4.1' }}
+          VERSION_CODE: ${{ github.event.inputs.version_code || '1' }}
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - << 'PY'
+          import os, re
+          from PIL import Image, ImageDraw
+
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path, "r", encoding="utf-8") as f:
+              manifest = f.read()
+
+          perms = [
+              '<uses-permission android:name="android.permission.INTERNET" />',
+              '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />',
+              '<uses-permission android:name="android.permission.CAMERA" />',
+              '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
+              '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
+              '<uses-permission android:name="android.permission.WAKE_LOCK" />',
+              '<uses-feature android:name="android.hardware.camera" android:required="false" />',
+              '<uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />',
+              '<uses-feature android:name="android.hardware.microphone" android:required="false" />',
+          ]
+          inject = "\n    ".join(p for p in perms if p not in manifest)
+          if inject:
+              manifest = manifest.replace("<application", f"    {inject}\n\n    <application", 1)
+          with open(manifest_path, "w", encoding="utf-8") as f:
+              f.write(manifest)
+          print("Patched AndroidManifest.xml permissions")
+
+          vars_path = "android/variables.gradle"
+          if os.path.exists(vars_path):
+              with open(vars_path, "r", encoding="utf-8") as f:
+                  vg = f.read()
+              vg = re.sub(r"compileSdkVersion\s*=\s*\d+", "compileSdkVersion = 36", vg)
+              vg = re.sub(r"targetSdkVersion\s*=\s*\d+", "targetSdkVersion = 36", vg)
+              vg = re.sub(r"minSdkVersion\s*=\s*\d+", "minSdkVersion = 24", vg)
+              with open(vars_path, "w", encoding="utf-8") as f:
+                  f.write(vg)
+              print("Updated variables.gradle to API 36")
+
+          props_path = "android/gradle.properties"
+          if os.path.exists(props_path):
+              with open(props_path, "r", encoding="utf-8") as f:
+                  gp = f.read()
+              if "suppressUnsupportedCompileSdk" not in gp:
+                  gp += "\nandroid.suppressUnsupportedCompileSdk=36\n"
+              with open(props_path, "w", encoding="utf-8") as f:
+                  f.write(gp)
+
+          bg_path = "android/app/build.gradle"
+          v_code = os.environ.get("VERSION_CODE", "1").strip()
+          v_name = os.environ.get("VERSION_NAME", "2.4.1").strip()
+          with open(bg_path, "r", encoding="utf-8") as f:
+              bg = f.read()
+          bg = re.sub(r"versionCode\s+\d+", f"versionCode {v_code}", bg)
+          bg = re.sub(r'versionName\s+"[^"]+"', f'versionName "{v_name}"', bg)
+          with open(bg_path, "w", encoding="utf-8") as f:
+              f.write(bg)
+          print(f"Set versionCode={v_code}, versionName={v_name}")
+
+          icon_file = next((p for p in ("icon.png", "icon.jpg", "icon.jpeg") if os.path.exists(p)), None)
+          if icon_file:
+              src_img = Image.open(icon_file).convert("RGBA")
+              print(f"Using custom {icon_file} from repository")
+          else:
+              src_img = Image.new("RGBA", (1024, 1024), (12, 20, 28, 255))
+              draw = ImageDraw.Draw(src_img)
+              draw.ellipse((92, 92, 932, 932), fill=(0, 122, 99, 255), outline=(37, 211, 102, 255), width=28)
+              draw.ellipse((230, 230, 794, 794), outline=(217, 253, 211, 255), width=36)
+              draw.ellipse((370, 230, 654, 794), outline=(217, 253, 211, 255), width=32)
+              draw.line((230, 512, 794, 512), fill=(217, 253, 211, 255), width=34)
+              draw.line((512, 230, 512, 794), fill=(217, 253, 211, 255), width=32)
+              print("No icon found; generated default Globotalk icon")
+
+          mipmap_sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          fg_sizes = {
+              "mipmap-mdpi": 108,
+              "mipmap-hdpi": 162,
+              "mipmap-xhdpi": 216,
+              "mipmap-xxhdpi": 324,
+              "mipmap-xxxhdpi": 432,
+          }
+          res_root = "android/app/src/main/res"
+          for folder, sz in mipmap_sizes.items():
+              out_dir = os.path.join(res_root, folder)
+              os.makedirs(out_dir, exist_ok=True)
+              resized = src_img.resize((sz, sz), Image.LANCZOS)
+              resized.save(os.path.join(out_dir, "ic_launcher.png"))
+              resized.save(os.path.join(out_dir, "ic_launcher_round.png"))
+
+              fg_sz = fg_sizes[folder]
+              canvas = Image.new("RGBA", (fg_sz, fg_sz), (0, 0, 0, 0))
+              inner = int(fg_sz * 0.68)
+              icon_part = src_img.resize((inner, inner), Image.LANCZOS)
+              offset = (fg_sz - inner) // 2
+              canvas.paste(icon_part, (offset, offset), icon_part)
+              canvas.save(os.path.join(out_dir, "ic_launcher_foreground.png"))
+
+          anydpi_dir = os.path.join(res_root, "mipmap-anydpi-v26")
+          os.makedirs(anydpi_dir, exist_ok=True)
+          adaptive_xml = (
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+              '    <background android:drawable="@color/ic_launcher_background"/>\n'
+              '    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n'
+              '</adaptive-icon>\n'
+          )
+          for fname in ("ic_launcher.xml", "ic_launcher_round.xml"):
+              with open(os.path.join(anydpi_dir, fname), "w", encoding="utf-8") as f:
+                  f.write(adaptive_xml)
+
+          bg_xml_dir = os.path.join(res_root, "values")
+          os.makedirs(bg_xml_dir, exist_ok=True)
+          bg_xml = os.path.join(bg_xml_dir, "ic_launcher_background.xml")
+          with open(bg_xml, "w", encoding="utf-8") as f:
+              f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#0c141c</color>\n</resources>\n')
+          print("Generated all Android mipmap & adaptive icons")
+          PY
+
+      - name: Accept Android SDK Licenses
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+
+      - name: Build Signed AAB & APK
+        if: steps.check_key.outputs.has_key == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 -d > "$RUNNER_TEMP/globotalk-release.jks"
+          cd android
+          chmod +x gradlew
+          ./gradlew bundleRelease assembleRelease \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/globotalk-release.jks" \
+            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+
+      - name: Build Debug Test APK (if Keystore Secrets not set yet)
+        if: steps.check_key.outputs.has_key == 'false'
+        run: |
+          echo "::warning::KEYSTORE_BASE64 secret not set. Building Debug APK for testing. Add the 4 Keystore secrets to generate signed Play Store AAB."
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload Play Store Signed AAB
+        if: steps.check_key.outputs.has_key == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Globotalk-PlayStore-AAB
+          path: android/app/build/outputs/bundle/release/app-release.aab
+
+      - name: Upload Signed Release APK
+        if: steps.check_key.outputs.has_key == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Globotalk-Signed-APK
+          path: android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Upload Debug Test APK
+        if: steps.check_key.outputs.has_key == 'false'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Globotalk-Debug-Test-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
